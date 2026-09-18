@@ -17,8 +17,8 @@ Each exam chapter first explains what the subject is, how it works, and why an a
 
 ## How to use this guide
 
-1. Read the topics in order.
-2. Type every command in a test virtual machine.
+1. Start with the [Linux foundations bridge](docs/foundations.md), then the [objective learning workbook](docs/objective-workbook.md).
+2. Read the topics in order. Type commands only after checking their prerequisites and safety notes in a disposable virtual machine; do not execute alternative or destructive examples blindly.
 3. Complete the labs after each topic.
 4. Review the glossary when a term is unclear.
 5. Take the practice test.
@@ -42,6 +42,10 @@ Examples use the domain **realsam.ir** and its subdomains:
 | Back-end web nodes | backend1.realsam.ir, backend2.realsam.ir |
 
 Private labs use addresses such as 10.20.0.0/24. Public examples use the documentation ranges 192.0.2.0/24, 198.51.100.0/24, and 203.0.113.0/24.
+
+These are isolated lab examples, not permission to contact public hosts. Resolve `realsam.ir` names through your own lab DNS or an explicit client override. Documentation addresses are not usable public server addresses. Never start a DHCP server on a bridged home, school, or workplace network.
+
+LPIC-2 is an advanced administration qualification, not a replacement for LPIC-1. The foundations bridge introduces the skills used here; for the full entry-level syllabus, study [LPIC-1](https://github.com/Samanneysari/lpic1_document) too. See the [review and validation record](REVIEW.md) for the distinction between objective coverage, teaching depth, and runtime verification.
 
 ## Exam 201-450
 
@@ -73,6 +77,8 @@ The [objective coverage checklist](OBJECTIVES.md) maps all 41 objectives and the
 ## Practice material
 
 - [Hands-on labs](labs/README.md)
+- [Three explained situations per objective](docs/objective-workbook.md)
+- [Connected LDAP, PAM, Samba AD, mail, VPN, and FTP labs](docs/guided-services.md)
 - [Practice questions](practice/questions.md)
 - [Answer key](practice/answers.md)
 - [Distribution differences](docs/distribution-notes.md)

@@ -40,7 +40,7 @@ request_terminate_timeout = 30s
 
 | Line | Command or configuration | What it does |
 |---:|---|---|
-| 1 | <code>[app]</code> | Executes or defines this step as part of the surrounding example; its effect is bounded by the current context. |
+| 1 | <code>[app]</code> | Starts a named PHP-FPM worker pool called app; later settings configure that pool, not an Nginx server. |
 | 2 | <code>user = app</code> | Selects the unprivileged account used by worker processes. |
 | 3 | <code>group = app</code> | Assigns the shown value to `group` in this configuration or shell context. |
 | 4 | <code>listen = /run/php-fpm/app.sock</code> | Selects the local address, port, and optional listener parameters. |
@@ -120,7 +120,7 @@ sudo ausearch -m AVC -ts recent
 | 1 | <code>sudo ss -xlpn &#124; grep php</code> | Displays listening or connected sockets with the requested protocol and process details. |
 | 2 | <code>namei -l /run/php-fpm/app.sock</code> | Shows permissions and ownership for every component of a filesystem path. |
 | 3 | <code>ls -lZ /run/php-fpm/app.sock</code> | Lists the selected file metadata, including security labels when requested. |
-| 4 | <code>systemctl status php-fpm.service --no-pager</code> | Inspects or changes the named systemd unit; reload is used only after validation. |
+| 4 | <code>systemctl status php-fpm.service --no-pager</code> | Shows current unit state, recent log excerpts, and process details for php-fpm.service; --no-pager, when present, disables interactive paging. An active unit does not prove a remote request succeeds. |
 | 5 | <code>sudo journalctl -u php-fpm.service --since '-10 minutes'</code> | Reads systemd journal records using the shown unit, priority, boot, or time filter. |
 | 6 | <code>sudo ausearch -m AVC -ts recent</code> | Searches the audit log for recent SELinux AVC or other selected records. |
 

@@ -171,7 +171,7 @@ openssl s_client -connect 192.0.2.10:443 \
 |---:|---|---|
 | 1 | <code>curl -v --resolve app.realsam.ir:443:192.0.2.10 \</code> | Makes a bounded HTTP request with the shown name-resolution, header, output, or failure options. |
 | 2 | <code>https://app.realsam.ir/</code> | Executes or defines this step as part of the surrounding example; its effect is bounded by the current context. |
-| 3 | <code>openssl s_client -connect 192.0.2.10:443 \</code> | Uses OpenSSL to create or inspect keys, CSRs, certificates, or a TLS connection. |
+| 3 | <code>openssl s_client -connect 192.0.2.10:443 \</code> | Starts a TLS diagnostic client with the shown endpoint. This command alone is not a strict identity-validation gate: add -verify_hostname with the expected name and -verify_return_error, plus the trusted lab CA where needed. |
 | 4 | <code>-servername app.realsam.ir &lt;/dev/null</code> | Adds the shown option or argument to the continued command; the trailing backslash continues it when present. |
 
 Wrong DNS, default virtual host, SNI certificate choice, and application tenant selection are separate layers.

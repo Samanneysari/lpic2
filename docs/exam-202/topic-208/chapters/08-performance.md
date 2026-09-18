@@ -27,7 +27,7 @@ curl --silent --show-error --output /dev/null \
 |---:|---|---|
 | 1 | <code>curl --silent --show-error --output /dev/null \</code> | Makes a bounded HTTP request with the shown name-resolution, header, output, or failure options. |
 | 2 | <code>--write-out 'dns=%{time_namelookup} connect=%{time_connect} tls=%{time_appconnect} first=%{time_starttransfer} total=%{time_total} code=%{http_code}\n' \</code> | Adds the shown option or argument to the continued command; the trailing backslash continues it when present. |
-| 3 | <code>https://app.realsam.ir/health</code> | Executes or defines this step as part of the surrounding example; its effect is bounded by the current context. |
+| 3 | <code>https://app.realsam.ir/health</code> | Supplies the health-check HTTPS URL to the command continued from preceding lines; it is not a standalone shell command. |
 
 These timings are from one client and one request, not a capacity benchmark.
 
@@ -47,10 +47,10 @@ sudo ss -lntp
 
 | Line | Command or configuration | What it does |
 |---:|---|---|
-| 1 | <code>uptime</code> | Executes or defines this step as part of the surrounding example; its effect is bounded by the current context. |
-| 2 | <code>vmstat 1 10</code> | Executes or defines this step as part of the surrounding example; its effect is bounded by the current context. |
-| 3 | <code>pidstat -dur 1 10</code> | Executes or defines this step as part of the surrounding example; its effect is bounded by the current context. |
-| 4 | <code>iostat -xz 1 10</code> | Executes or defines this step as part of the surrounding example; its effect is bounded by the current context. |
+| 1 | <code>uptime</code> | Prints time up, logged-in users, and one/five/fifteen-minute load averages. Load includes runnable and uninterruptible work, not just CPU utilization. |
+| 2 | <code>vmstat 1 10</code> | Samples process/memory/swap/I/O/CPU counters at one-second intervals for ten reports. The first normally summarizes since boot; use later rows to interpret the current interval. |
+| 3 | <code>pidstat -dur 1 10</code> | Samples per-process disk (-d), CPU (-u), and memory/page-fault (-r) statistics every second for ten reports. Requires the sysstat package. |
+| 4 | <code>iostat -xz 1 10</code> | Samples extended block-device statistics (-x), omitting inactive devices (-z), once per second for ten reports. Its first report normally covers since boot; compare later latency/queue/rate values. |
 | 5 | <code>ss -s</code> | Displays listening or connected sockets with the requested protocol and process details. |
 | 6 | <code>sudo ss -lntp</code> | Displays listening or connected sockets with the requested protocol and process details. |
 
@@ -80,7 +80,7 @@ ss -lnt 'sport = :443'
 
 | Line | Command or configuration | What it does |
 |---:|---|---|
-| 1 | <code>systemctl show nginx.service -p LimitNOFILE -p TasksMax</code> | Inspects or changes the named systemd unit; reload is used only after validation. |
+| 1 | <code>systemctl show nginx.service -p LimitNOFILE -p TasksMax</code> | Prints the requested systemd properties for nginx.service -p LimitNOFILE -p TasksMax; each -p selects a property and does not alter it. |
 | 2 | <code>cat /proc/$(cat /run/nginx.pid)/limits</code> | Executes or defines this step as part of the surrounding example; its effect is bounded by the current context. |
 | 3 | <code>sudo ls /proc/$(cat /run/nginx.pid)/fd &#124; wc -l</code> | Lists the selected file metadata, including security labels when requested. |
 | 4 | <code>ss -lnt 'sport = :443'</code> | Displays listening or connected sockets with the requested protocol and process details. |

@@ -34,8 +34,8 @@ sudo apachectl -S >apache-vhosts.before.txt 2>&1
 | 2 | <code>hostnamectl</code> | Executes or defines this step as part of the surrounding example; its effect is bounded by the current context. |
 | 3 | <code>sudo ss -lntp</code> | Displays listening or connected sockets with the requested protocol and process details. |
 | 4 | <code>sudo firewall-cmd --get-active-zones</code> | Inspects or changes firewalld policy using the stated runtime or permanent option. |
-| 5 | <code>sudo nginx -T &gt;nginx.before.txt 2&gt;&amp;1</code> | Invokes Nginx with the shown validation, build-information, or configuration-dump option. |
-| 6 | <code>sudo apachectl -S &gt;apache-vhosts.before.txt 2&gt;&amp;1</code> | Validates, inspects, or controls Apache through its administration wrapper. |
+| 5 | <code>sudo nginx -T &gt;nginx.before.txt 2&gt;&amp;1</code> | Validates and dumps the complete effective Nginx configuration including included files. Output may reveal secrets/internal topology; protect captures. A successful parse does not prove the site works. |
+| 6 | <code>sudo apachectl -S &gt;apache-vhosts.before.txt 2&gt;&amp;1</code> | Parses Apache configuration and displays listener/virtual-host/default selection with source locations; verify the intended hostname maps to the right host. |
 
 The configuration captures can contain internal names and paths; protect them.
 

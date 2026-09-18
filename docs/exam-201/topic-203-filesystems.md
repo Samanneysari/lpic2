@@ -113,7 +113,7 @@ systemd-escape -p --suffix=mount /srv/data
 
 | Line | Command or configuration | What it does |
 |---:|---|---|
-| 1 | <code>systemctl status srv-data.mount</code> | Inspects or changes systemd units, targets, enablement, or system state. |
+| 1 | <code>systemctl status srv-data.mount</code> | Shows current unit state, recent log excerpts, and process details for srv-data.mount; --no-pager, when present, disables interactive paging. An active unit does not prove a remote request succeeds. |
 | 2 | <code>systemd-escape -p --suffix=mount /srv/data</code> | Converts a path or name into a valid systemd unit name. |
 
 systemd can generate units from fstab or use administrator-written .mount and .automount units.
@@ -252,7 +252,7 @@ systemctl status smartd
 | 1 | <code>sudo smartctl -a /dev/sdX</code> | sudo requests administrator privileges for this operation. Reads SMART identity, health, attributes, logs, or test results. |
 | 2 | <code>sudo smartctl -t short /dev/sdX</code> | sudo requests administrator privileges for this operation. Reads SMART identity, health, attributes, logs, or test results. |
 | 3 | <code>sudo smartctl -l selftest /dev/sdX</code> | sudo requests administrator privileges for this operation. Reads SMART identity, health, attributes, logs, or test results. |
-| 4 | <code>systemctl status smartd</code> | Inspects or changes systemd units, targets, enablement, or system state. |
+| 4 | <code>systemctl status smartd</code> | Shows current unit state, recent log excerpts, and process details for smartd; --no-pager, when present, disables interactive paging. An active unit does not prove a remote request succeeds. |
 
 Replace failing storage and restore redundancy before experimenting.
 
@@ -297,7 +297,7 @@ sudo systemctl reload autofs
 | Line | Command or configuration | What it does |
 |---:|---|---|
 | 1 | <code>sudo automount -m</code> | sudo requests administrator privileges for this operation. Runs the automounter or validates an autofs map according to the shown options. |
-| 2 | <code>sudo systemctl reload autofs</code> | sudo requests administrator privileges for this operation. Inspects or changes systemd units, targets, enablement, or system state. |
+| 2 | <code>sudo systemctl reload autofs</code> | Asks autofs to reread its application configuration using its supported reload operation. Run its native validator first; reload is not daemon-reload and is unsupported by some units. Check the actual client response afterward. |
 
 ### Optical images
 

@@ -105,8 +105,8 @@ sudo lsof +L1 | grep -E 'nginx|httpd|haproxy'
 
 | Line | Command or configuration | What it does |
 |---:|---|---|
-| 1 | <code>sudo logrotate --debug /etc/logrotate.d/nginx</code> | Executes or defines this step as part of the surrounding example; its effect is bounded by the current context. |
-| 2 | <code>sudo lsof +L1 &#124; grep -E 'nginx&#124;httpd&#124;haproxy'</code> | Executes or defines this step as part of the surrounding example; its effect is bounded by the current context. |
+| 1 | <code>sudo logrotate --debug /etc/logrotate.d/nginx</code> | Parses and reports the nginx rotation plan in debug mode without actually rotating or updating state; inspect warnings before testing real rotation in a lab. |
+| 2 | <code>sudo lsof +L1 &#124; grep -E 'nginx&#124;httpd&#124;haproxy'</code> | Lists open files with link count below one and filters for these process names; deleted-open logs can still consume disk blocks until the writer closes/reopens them. |
 
 Debug mode should not rotate. Test real rotation in a lab and verify processes write to new files.
 

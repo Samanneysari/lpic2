@@ -1,5 +1,7 @@
 # LPIC-2 Hands-on Labs
 
+Start with the [foundations bridge](../docs/foundations.md) and [objective workbook](../docs/objective-workbook.md). The [guided service labs](../docs/guided-services.md) provide ordered prerequisites, exact steps, expected results, denied-path tests, and rollback for workflows that need more than the task lists below.
+
 Use disposable virtual machines. Take snapshots. Never use production disks, DNS zones, mail domains, firewall gateways, or credentials.
 
 ## Suggested lab network

@@ -128,7 +128,7 @@ sudo journalctl -u haproxy.service --since '-5 minutes'
 | Line | Command or configuration | What it does |
 |---:|---|---|
 | 1 | <code>sudo haproxy -c -f /etc/haproxy/haproxy.cfg</code> | Validates or runs HAProxy using the selected configuration file. |
-| 2 | <code>sudo systemctl reload haproxy.service</code> | Inspects or changes the named systemd unit; reload is used only after validation. |
+| 2 | <code>sudo systemctl reload haproxy.service</code> | Asks haproxy.service to reread its application configuration using its supported reload operation. Run its native validator first; reload is not daemon-reload and is unsupported by some units. Check the actual client response afterward. |
 | 3 | <code>sudo journalctl -u haproxy.service --since '-5 minutes'</code> | Reads systemd journal records using the shown unit, priority, boot, or time filter. |
 
 ## Health endpoints
@@ -173,7 +173,7 @@ location /socket/ {
 |---:|---|---|
 | 1 | <code>map $http_upgrade $connection_upgrade {</code> | Creates a value derived from another variable before request processing. It opens the related configuration block. |
 | 2 | <code>default upgrade;</code> | Provides the fallback value when no more specific mapping matches. |
-| 3 | <code>'' close;</code> | Applies the `''` directive with the shown value in the current context. |
+| 3 | <code>'' close;</code> | In this Nginx map, an empty incoming Upgrade header selects the literal close value; it is a map entry, not a directive named empty quotes. |
 | 4 | <code>}</code> | Opens or closes the current configuration block. |
 | 5 | <code>location /socket/ {</code> | Opens a URI-matching block whose rules apply to matching requests. It opens the related configuration block. |
 | 6 | <code>proxy_pass http://app_pool;</code> | Forwards matching requests to the named upstream URL. |

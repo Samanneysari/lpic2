@@ -107,7 +107,7 @@ journalctl -u postfix
 |---:|---|---|
 | 1 | <code>postconf -n</code> | Displays or changes Postfix parameters and can validate parameter syntax. |
 | 2 | <code>postfix check</code> | Checks or controls the Postfix mail system. |
-| 3 | <code>sudo systemctl reload postfix</code> | sudo requests administrator privileges for this operation. Inspects or changes systemd units, targets, enablement, or system state. |
+| 3 | <code>sudo systemctl reload postfix</code> | Asks postfix to reread its application configuration using its supported reload operation. Run its native validator first; reload is not daemon-reload and is unsupported by some units. Check the actual client response afterward. |
 | 4 | <code>journalctl -u postfix</code> | Reads structured systemd journal records with the shown unit or time filter. |
 
 ### Aliases and virtual domains
@@ -168,6 +168,8 @@ postmap -q support@realsam.ir hash:/etc/postfix/virtual
 
 Know canonical maps, virtual_alias_maps, virtual_mailbox_domains, transport maps, and local aliases.
 
+Save the shown map as /etc/postfix/virtual and explicitly set virtual_alias_maps = hash:/etc/postfix/virtual in main.cf (assuming hash support). Building the map does not activate it by itself. This local-domain rewrite is different from a virtual-alias-only domain, which belongs in virtual_alias_domains and not mydestination. See the [connected mail lab](../guided-services.md) for activation, lookup tests, LMTP, and Sieve integration.
+
 ### Queue management
 
 ~~~bash
@@ -198,7 +200,7 @@ printf "Subject: test\n\nhello\n" | sendmail -v alice@realsam.ir
 
 | Line | Command or configuration | What it does |
 |---:|---|---|
-| 1 | <code>printf "Subject: test\n\nhello\n" \| sendmail -v alice@realsam.ir</code> | Writes formatted text; the pipe may feed it to another command. The pipe sends standard output from the command on the left to standard input of the command on the right. |
+| 1 | <code>printf "Subject: test\n\nhello\n" &#124; sendmail -v alice@realsam.ir</code> | Writes formatted text; the pipe may feed it to another command. The pipe sends standard output from the command on the left to standard input of the command on the right. |
 
 ### TLS
 
@@ -232,13 +234,14 @@ Sieve filters mail using structured rules. It does not execute arbitrary shell c
 ~~~sieve
 require ["fileinto", "reject"];
 
-if header :contains "subject" "[Project]" {
-    fileinto "Projects";
+if size :over 10M {
+    reject "Message is larger than the accepted limit.";
     stop;
 }
 
-if size :over 10M {
-    reject "Message is larger than the accepted limit.";
+if header :contains "subject" "[Project]" {
+    fileinto "Projects";
+    stop;
 }
 ~~~
 
@@ -247,14 +250,15 @@ if size :over 10M {
 
 | Line | Command or configuration | What it does |
 |---:|---|---|
-| 1 | <code>require ["fileinto", "reject"];</code> | Declares the Sieve extension needed by this script. |
-| 3 | <code>if header :contains "subject" "[Project]" {</code> | Starts a conditional filter that matches the stated message property. |
-| 4 | <code>fileinto "Projects";</code> | Delivers matching mail into the named mailbox folder. |
-| 5 | <code>stop;</code> | Stops further Sieve rule processing after this rule has handled the message. |
-| 6 | <code>}</code> | Closes the configuration or multi-line value opened above. |
-| 8 | <code>if size :over 10M {</code> | Starts a conditional filter that matches the stated message property. |
-| 9 | <code>reject "Message is larger than the accepted limit.";</code> | Rejects the matching message with the shown explanatory text. |
-| 10 | <code>}</code> | Closes the configuration or multi-line value opened above. |
+| 1 | <code>require ["fileinto", "reject"];</code> | Declares both required extensions; unsupported extensions prevent compilation. |
+| 2 | <code>if size :over 10M {</code> | Checks every message against the ten-mebibyte threshold before a folder rule can stop evaluation. |
+| 3 | <code>reject "Message is larger than the accepted limit.";</code> | Rejects an oversized message with this explanation, rather than silently discarding it. |
+| 4 | <code>stop;</code> | Ends evaluation after rejection so no later rule tries to file the same message. |
+| 5 | <code>}</code> | Closes the size condition. |
+| 6 | <code>if header :contains "subject" "[Project]" {</code> | Matches a Subject containing the literal marker after the size check has passed. |
+| 7 | <code>fileinto "Projects";</code> | Files into the existing Projects mailbox; provision it first or explicitly use supported mailbox-creation behavior. |
+| 8 | <code>stop;</code> | Ends rule evaluation after filing. |
+| 9 | <code>}</code> | Closes the subject condition. Unmatched messages retain implicit keep behavior. |
 
 Important actions and terms:
 
@@ -277,7 +281,7 @@ Dovecot provides IMAP and POP3. IMAP keeps mail on the server and supports folde
 
 Configuration is under /etc/dovecot/.
 
-Basic ideas:
+Version-specific example: these settings target Dovecot 2.3, not 2.4. Check dovecot --version first. Dovecot 2.4 changes configuration syntax and renames/removes settings; follow its [official migration guide](https://doc.dovecot.org/2.4.0/installation/upgrade/2.3-to-2.4.html) rather than mixing versions.
 
 ~~~dovecot
 protocols = imap pop3
@@ -297,10 +301,10 @@ disable_plaintext_auth = yes
 |---:|---|---|
 | 1 | <code>protocols = imap pop3</code> | Enables Dovecot's IMAP and POP3 protocol services. |
 | 2 | <code>mail_location = maildir:~/Maildir</code> | Stores each user's mailbox in Maildir format below the user's home directory. |
-| 4 | <code>ssl = required</code> | Requires encrypted TLS sessions before normal mailbox access. |
-| 5 | <code>ssl_cert = </etc/ssl/realsam/mail-fullchain.pem</code> | Loads Dovecot's certificate and intermediate chain; the leading < tells Dovecot to read the file. |
-| 6 | <code>ssl_key = </etc/ssl/realsam/mail.key</code> | Loads Dovecot's protected private key; the leading < tells Dovecot to read the file. |
-| 8 | <code>disable_plaintext_auth = yes</code> | Rejects plaintext authentication unless the connection is protected as permitted by Dovecot policy. |
+| 3 | <code>ssl = required</code> | Requires encrypted TLS sessions before normal mailbox access. |
+| 4 | <code>ssl_cert = &lt;/etc/ssl/realsam/mail-fullchain.pem</code> | Loads Dovecot's certificate and intermediate chain; the leading < tells Dovecot to read the file. |
+| 5 | <code>ssl_key = &lt;/etc/ssl/realsam/mail.key</code> | Loads Dovecot's protected private key; the leading < tells Dovecot to read the file. |
+| 6 | <code>disable_plaintext_auth = yes</code> | Rejects plaintext authentication unless the connection is protected as permitted by Dovecot policy. |
 
 Inspect merged configuration:
 
@@ -318,7 +322,7 @@ journalctl -u dovecot
 |---:|---|---|
 | 1 | <code>doveconf -n</code> | Prints and validates Dovecot's effective configuration. |
 | 2 | <code>sudo doveconf -n</code> | sudo requests administrator privileges for this operation. Prints and validates Dovecot's effective configuration. |
-| 3 | <code>sudo systemctl reload dovecot</code> | sudo requests administrator privileges for this operation. Inspects or changes systemd units, targets, enablement, or system state. |
+| 3 | <code>sudo systemctl reload dovecot</code> | Asks dovecot to reread its application configuration using its supported reload operation. Run its native validator first; reload is not daemon-reload and is unsupported by some units. Check the actual client response afterward. |
 | 4 | <code>journalctl -u dovecot</code> | Reads structured systemd journal records with the shown unit or time filter. |
 
 Administration:
@@ -335,10 +339,10 @@ doveadm search -u alice mailbox INBOX ALL
 
 | Line | Command or configuration | What it does |
 |---:|---|---|
-| 1 | <code>doveadm who</code> | Runs Dovecot administrative and authentication diagnostics. |
-| 2 | <code>doveadm mailbox list -u alice</code> | Runs Dovecot administrative and authentication diagnostics. |
-| 3 | <code>doveadm auth test alice</code> | Runs Dovecot administrative and authentication diagnostics. |
-| 4 | <code>doveadm search -u alice mailbox INBOX ALL</code> | Runs Dovecot administrative and authentication diagnostics. |
+| 1 | <code>doveadm who</code> | Lists currently connected Dovecot users/sessions; appropriate administrative access may be required. |
+| 2 | <code>doveadm mailbox list -u alice</code> | Lists mailbox names visible to Alice through Dovecot's userdb/mail configuration; this does not list all filesystem directories. |
+| 3 | <code>doveadm auth test alice</code> | Tests Dovecot authentication for Alice with a prompted credential. It does not prove authorization or successful IMAP retrieval. |
+| 4 | <code>doveadm search -u alice mailbox INBOX ALL</code> | Searches all messages in Alice's INBOX and returns identifiers, verifying mailbox visibility rather than displaying message bodies. |
 
 Use encrypted IMAP or POP3 and a trusted certificate. Restrict file ownership for mailboxes and keys. Dovecot can provide SASL authentication to Postfix. Be aware of Courier as an alternative IMAP and POP3 implementation.
 
@@ -366,8 +370,8 @@ openssl s_client -connect mail.realsam.ir:993
 |---:|---|---|
 | 1 | <code>dig realsam.ir MX</code> | Sends a DNS query and prints the detailed response. |
 | 2 | <code>ss -lntp</code> | Displays listening or connected sockets and summary counters. |
-| 3 | <code>openssl s_client -connect mail.realsam.ir:25 -starttls smtp</code> | Creates or inspects keys, CSRs, certificates, and TLS sessions as selected by its subcommand. |
-| 4 | <code>openssl s_client -connect mail.realsam.ir:993</code> | Creates or inspects keys, CSRs, certificates, and TLS sessions as selected by its subcommand. |
+| 3 | <code>openssl s_client -connect mail.realsam.ir:25 -starttls smtp</code> | Starts a TLS diagnostic client with the shown endpoint after a plaintext SMTP STARTTLS negotiation. This command alone is not a strict identity-validation gate: add -verify_hostname with the expected name and -verify_return_error, plus the trusted lab CA where needed. |
+| 4 | <code>openssl s_client -connect mail.realsam.ir:993</code> | Starts a TLS diagnostic client with the shown endpoint. This command alone is not a strict identity-validation gate: add -verify_hostname with the expected name and -verify_return_error, plus the trusted lab CA where needed. |
 
 ## Exam checklist
 

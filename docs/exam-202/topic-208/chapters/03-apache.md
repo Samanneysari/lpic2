@@ -26,10 +26,10 @@ apachectl configtest
 
 | Line | Command or configuration | What it does |
 |---:|---|---|
-| 1 | <code>httpd -V</code> | Inspects or controls the Apache HTTP Server using its RHEL-family command name. |
-| 2 | <code>apachectl -M</code> | Validates, inspects, or controls Apache through its administration wrapper. |
-| 3 | <code>apachectl -S</code> | Validates, inspects, or controls Apache through its administration wrapper. |
-| 4 | <code>apachectl configtest</code> | Validates, inspects, or controls Apache through its administration wrapper. |
+| 1 | <code>httpd -V</code> | Prints Apache build/version settings, configuration roots, and MPM information. A grep filter narrows the display; no server configuration is changed. |
+| 2 | <code>apachectl -M</code> | Lists Apache's loaded modules. A pipe to sort orders the list; a pipe to grep mpm selects the active MPM information. A directive cannot work without its providing module. |
+| 3 | <code>apachectl -S</code> | Parses Apache configuration and displays listener/virtual-host/default selection with source locations; verify the intended hostname maps to the right host. |
+| 4 | <code>apachectl configtest</code> | Parses Apache configuration and reports syntax errors before reload. Syntax OK does not prove certificates, filesystem access, or upstream application behavior at runtime. |
 
 - `-V` reports build-time roots, config file, MPM, and options.
 - `-M` lists loaded modules.
@@ -96,9 +96,9 @@ curl --resolve app.realsam.ir:80:192.0.2.10 http://app.realsam.ir/
 
 | Line | Command or configuration | What it does |
 |---:|---|---|
-| 1 | <code>sudo apachectl configtest</code> | Validates, inspects, or controls Apache through its administration wrapper. |
-| 2 | <code>sudo apachectl -S</code> | Validates, inspects, or controls Apache through its administration wrapper. |
-| 3 | <code>sudo systemctl reload httpd.service</code> | Inspects or changes the named systemd unit; reload is used only after validation. |
+| 1 | <code>sudo apachectl configtest</code> | Parses Apache configuration and reports syntax errors before reload. Syntax OK does not prove certificates, filesystem access, or upstream application behavior at runtime. |
+| 2 | <code>sudo apachectl -S</code> | Parses Apache configuration and displays listener/virtual-host/default selection with source locations; verify the intended hostname maps to the right host. |
+| 3 | <code>sudo systemctl reload httpd.service</code> | Asks httpd.service to reread its application configuration using its supported reload operation. Run its native validator first; reload is not daemon-reload and is unsupported by some units. Check the actual client response afterward. |
 | 4 | <code>curl --resolve app.realsam.ir:80:192.0.2.10 http://app.realsam.ir/</code> | Makes a bounded HTTP request with the shown name-resolution, header, output, or failure options. |
 
 ## Configuration sections
@@ -124,7 +124,7 @@ rpm -qf /usr/lib64/httpd/modules/mod_proxy.so
 
 | Line | Command or configuration | What it does |
 |---:|---|---|
-| 1 | <code>apachectl -M &#124; sort</code> | Validates, inspects, or controls Apache through its administration wrapper. |
+| 1 | <code>apachectl -M &#124; sort</code> | Lists Apache's loaded modules. A pipe to sort orders the list; a pipe to grep mpm selects the active MPM information. A directive cannot work without its providing module. |
 | 2 | <code>rpm -qf /usr/lib64/httpd/modules/mod_proxy.so</code> | Queries installed RPM package versions and metadata. |
 
 Remove unused modules only after mapping site dependencies and testing restart/reload.
@@ -147,8 +147,8 @@ apachectl -M | grep mpm
 
 | Line | Command or configuration | What it does |
 |---:|---|---|
-| 1 | <code>httpd -V &#124; grep -i 'Server MPM'</code> | Inspects or controls the Apache HTTP Server using its RHEL-family command name. |
-| 2 | <code>apachectl -M &#124; grep mpm</code> | Validates, inspects, or controls Apache through its administration wrapper. |
+| 1 | <code>httpd -V &#124; grep -i 'Server MPM'</code> | Prints Apache build/version settings, configuration roots, and MPM information. A grep filter narrows the display; no server configuration is changed. |
+| 2 | <code>apachectl -M &#124; grep mpm</code> | Lists Apache's loaded modules. A pipe to sort orders the list; a pipe to grep mpm selects the active MPM information. A directive cannot work without its providing module. |
 
 Do not load multiple MPMs. Size from memory per process/thread, traffic, application gateway capacity, keepalive, and latency—not a copied `MaxRequestWorkers` number.
 
@@ -174,7 +174,7 @@ Do not load multiple MPMs. Size from memory per process/thread, traffic, applica
 |---:|---|---|
 | 1 | <code>&lt;VirtualHost *:80&gt;</code> | Opens an Apache `VirtualHost` section for the shown scope. |
 | 2 | <code>ServerName app.realsam.ir</code> | Sets the primary hostname for this Apache virtual host. |
-| 3 | <code>ProxyRequests Off</code> | Executes or defines this step as part of the surrounding example; its effect is bounded by the current context. |
+| 3 | <code>ProxyRequests Off</code> | Disables Apache forward-proxy service, preventing arbitrary destination relaying while leaving configured reverse-proxy routes usable. |
 | 4 | <code>ProxyPreserveHost On</code> | Controls whether Apache preserves the incoming Host header upstream. |
 | 5 | <code>ProxyPass        / http://127.0.0.1:8080/ connectiontimeout=3 timeout=30</code> | Maps a public path to an upstream URL and sets proxy options. |
 | 6 | <code>ProxyPassReverse / http://127.0.0.1:8080/</code> | Rewrites upstream redirect-related response headers for the public URL space. |

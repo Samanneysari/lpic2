@@ -64,7 +64,7 @@ python3 -m http.server 8080 --bind 127.0.0.1 --directory /srv/lab-backend
 
 | Line | Command or configuration | What it does |
 |---:|---|---|
-| 1 | <code>python3 -m http.server 8080 --bind 127.0.0.1 --directory /srv/lab-backend</code> | Executes or defines this step as part of the surrounding example; its effect is bounded by the current context. |
+| 1 | <code>python3 -m http.server 8080 --bind 127.0.0.1 --directory /srv/lab-backend</code> | Runs Python's simple file server on loopback TCP8080, serving only the specified prepared dummy directory. It stays in the foreground and is for local transport experiments, not production. |
 
 It lacks production security, lifecycle, dynamic health, and performance controls. Run it as an unprivileged user under a temporary systemd unit or foreground terminal, never on a public interface.
 

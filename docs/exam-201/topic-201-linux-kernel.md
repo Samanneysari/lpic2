@@ -68,7 +68,7 @@ find /lib/modules/"$(uname -r)" -maxdepth 2 -type f | head
 | 1 | <code>uname -a</code> | Prints kernel release, architecture, or other system identity data. |
 | 2 | <code>uname -r</code> | Prints kernel release, architecture, or other system identity data. |
 | 3 | <code>ls -l /boot</code> | Lists the requested files and metadata. |
-| 4 | <code>find /lib/modules/"$(uname -r)" -maxdepth 2 -type f \| head</code> | Selects matching files or directories and runs the requested safe action on them. The pipe sends standard output from the command on the left to standard input of the command on the right. |
+| 4 | <code>find /lib/modules/"$(uname -r)" -maxdepth 2 -type f &#124; head</code> | Selects matching files or directories and runs the requested safe action on them. The pipe sends standard output from the command on the left to standard input of the command on the right. |
 
 Stable and long-term kernels receive maintenance for different periods. Distribution kernels may include backported fixes, so a lower version number does not automatically mean an unpatched system.
 
@@ -91,9 +91,9 @@ make oldconfig
 | Line | Command or configuration | What it does |
 |---:|---|---|
 | 1 | <code>cd /usr/src/linux</code> | Changes the shell's working directory. |
-| 2 | <code>make mrproper</code> | Runs a target from the project's Makefile, such as compilation, installation, or cleanup. |
+| 2 | <code>make mrproper</code> | Cleans the kernel source tree, including .config and generated build files. Save existing configuration first; perform this before copying in the configuration you intend to use. |
 | 3 | <code>cp /boot/config-"$(uname -r)" .config</code> | Copies the named file; the shown use preserves a backup or creates a working copy. |
-| 4 | <code>make oldconfig</code> | Runs a target from the project's Makefile, such as compilation, installation, or cleanup. |
+| 4 | <code>make oldconfig</code> | Updates the existing kernel .config for this source version and asks about new options. It does not compile the kernel. |
 
 Configuration interfaces and targets include config, menuconfig, xconfig, gconfig, oldconfig, and olddefconfig.
 
@@ -113,10 +113,10 @@ sudo make install
 
 | Line | Command or configuration | What it does |
 |---:|---|---|
-| 1 | <code>make menuconfig</code> | Runs a target from the project's Makefile, such as compilation, installation, or cleanup. |
-| 2 | <code>make -j"$(nproc)"</code> | Runs a target from the project's Makefile, such as compilation, installation, or cleanup. |
-| 3 | <code>sudo make modules_install</code> | sudo requests administrator privileges for this operation. Runs a target from the project's Makefile, such as compilation, installation, or cleanup. |
-| 4 | <code>sudo make install</code> | sudo requests administrator privileges for this operation. Runs a target from the project's Makefile, such as compilation, installation, or cleanup. |
+| 1 | <code>make menuconfig</code> | Opens the text-menu kernel configuration interface and writes selections to .config; required terminal/build dependencies must be installed. |
+| 2 | <code>make -j"$(nproc)"</code> | Builds the project's default target with up to the available processing-unit count of parallel jobs; $(nproc) supplies that count. More jobs also consume more RAM, so reduce parallelism in a small VM. |
+| 3 | <code>sudo make modules_install</code> | Installs built kernel modules under the new release's module directory, commonly /lib/modules/release. This mutates system state and does not itself prove the initramfs contains required boot drivers. |
+| 4 | <code>sudo make install</code> | Installs the built kernel through this system's available kernel-install hooks. Verify where it writes, boot menu/initramfs/signing behavior, and keep the previous kernel; the target is not a universal distribution-independent deployment. |
 
 Then create or verify the initramfs and bootloader entry. Commands differ:
 
@@ -132,8 +132,8 @@ sudo grub2-mkconfig -o /boot/grub2/grub.cfg
 
 | Line | Command or configuration | What it does |
 |---:|---|---|
-| 1 | <code>sudo dracut --force /boot/initramfs-custom.img KERNEL_VERSION</code> | sudo requests administrator privileges for this operation. Builds or inspects an initramfs image on distributions that use dracut. |
-| 2 | <code>sudo update-initramfs -c -k KERNEL_VERSION</code> | sudo requests administrator privileges for this operation. Creates or updates initramfs images on Debian-family systems. |
+| 1 | <code>sudo dracut --force /boot/initramfs-custom.img KERNEL_VERSION</code> | Builds an initramfs at the named path for the substituted installed kernel release. --force overwrites that image; retain the working image and ensure required root/encryption/LVM modules are included. |
+| 2 | <code>sudo update-initramfs -c -k KERNEL_VERSION</code> | Creates (-c) a Debian-family initramfs for the substituted installed kernel release (-k); use the actual release and retain the known-good boot entry. |
 | 3 | <code>sudo update-grub</code> | sudo requests administrator privileges for this operation. Regenerates the GRUB menu through the Debian-family wrapper. |
 | 4 | <code>sudo grub2-mkconfig -o /boot/grub2/grub.cfg</code> | sudo requests administrator privileges for this operation. Generates a GRUB 2 configuration from supported source files. |
 
@@ -155,8 +155,8 @@ dkms autoinstall
 
 | Line | Command or configuration | What it does |
 |---:|---|---|
-| 1 | <code>dkms status</code> | Builds and manages external modules for installed kernel releases. |
-| 2 | <code>dkms autoinstall</code> | Builds and manages external modules for installed kernel releases. |
+| 1 | <code>dkms status</code> | Lists registered external module versions and their per-kernel build/install state; it does not compile or install a module. |
+| 2 | <code>dkms autoinstall</code> | Attempts the documented automatic build/install of registered external modules for relevant installed kernels. Root authorization, matching headers, compiler compatibility, and signature policy may be required. |
 
 Use DKMS for supported out-of-tree drivers. Do not treat an unsigned third-party module as trusted software.
 
@@ -178,7 +178,7 @@ grep module_name /lib/modules/"$(uname -r)"/modules.dep
 |---:|---|---|
 | 1 | <code>lsmod</code> | Lists modules currently loaded into the kernel. |
 | 2 | <code>modinfo module_name</code> | Shows a module's metadata, aliases, dependencies, and parameters. |
-| 3 | <code>modprobe --show-depends module_name</code> | Loads or removes a module while resolving dependencies. |
+| 3 | <code>modprobe --show-depends module_name</code> | Displays dependency/load actions for the substituted module without loading it; replace module_name with a real noncritical module. |
 | 4 | <code>grep module_name /lib/modules/"$(uname -r)"/modules.dep</code> | Selects lines that match the requested text or expression. |
 
 insmod loads one exact module file and does not resolve dependencies. modprobe uses module names, configuration, aliases, and dependencies.
@@ -272,9 +272,9 @@ sudo sysctl --system
 
 | Line | Command or configuration | What it does |
 |---:|---|---|
-| 1 | <code>sysctl net.ipv4.ip_forward</code> | Reads or changes a live kernel parameter under /proc/sys. |
-| 2 | <code>sudo sysctl -w net.ipv4.ip_forward=1</code> | sudo requests administrator privileges for this operation. Reads or changes a live kernel parameter under /proc/sys. |
-| 3 | <code>sudo sysctl --system</code> | sudo requests administrator privileges for this operation. Reads or changes a live kernel parameter under /proc/sys. |
+| 1 | <code>sysctl net.ipv4.ip_forward</code> | Reads whether this kernel currently forwards IPv4 packets (0 off, 1 on); reading does not change routes or filtering. |
+| 2 | <code>sudo sysctl -w net.ipv4.ip_forward=1</code> | Enables IPv4 forwarding in running kernel state. Routing/filter policy remains necessary, and persistence must be configured deliberately; run only on the isolated lab router. |
+| 3 | <code>sudo sysctl --system</code> | Loads sysctl settings from system configuration directories/files in the tool's documented precedence. This changes all encountered keys, not just the forwarding key; review the full configuration first. |
 
 Persistent settings belong in /etc/sysctl.conf or /etc/sysctl.d/*.conf. Do not enable forwarding without firewall and routing design.
 

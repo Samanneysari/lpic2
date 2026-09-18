@@ -26,8 +26,8 @@ sudo nginx -T
 | Line | Command or configuration | What it does |
 |---:|---|---|
 | 1 | <code>ps -o pid,ppid,user,stat,etime,cmd -C nginx</code> | Lists matching processes with parent, user, state, elapsed time, and command details. |
-| 2 | <code>sudo nginx -V 2&gt;&amp;1</code> | Invokes Nginx with the shown validation, build-information, or configuration-dump option. |
-| 3 | <code>sudo nginx -T</code> | Invokes Nginx with the shown validation, build-information, or configuration-dump option. |
+| 2 | <code>sudo nginx -V 2&gt;&amp;1</code> | Prints Nginx version, build arguments, and compiled module/features to standard error; 2>&1, when present, merges that output into standard output. |
+| 3 | <code>sudo nginx -T</code> | Validates and dumps the complete effective Nginx configuration including included files. Output may reveal secrets/internal topology; protect captures. A successful parse does not prove the site works. |
 
 `-V` prints build options and module paths. `-T` validates and prints the full configuration with included files; it may expose internal data.
 
@@ -145,6 +145,7 @@ server {
     location / {
         proxy_pass http://app_backend;
         proxy_http_version 1.1;
+        proxy_set_header Connection "";
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
@@ -170,14 +171,15 @@ server {
 | 8 | <code>location / {</code> | Opens a URI-matching block whose rules apply to matching requests. It opens the related configuration block. |
 | 9 | <code>proxy_pass http://app_backend;</code> | Forwards matching requests to the named upstream URL. |
 | 10 | <code>proxy_http_version 1.1;</code> | Selects the HTTP version used between the proxy and upstream. |
-| 11 | <code>proxy_set_header Host $host;</code> | Overwrites the named request header before forwarding it upstream. |
-| 12 | <code>proxy_set_header X-Real-IP $remote_addr;</code> | Overwrites the named request header before forwarding it upstream. |
-| 13 | <code>proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;</code> | Overwrites the named request header before forwarding it upstream. |
-| 14 | <code>proxy_set_header X-Forwarded-Proto $scheme;</code> | Overwrites the named request header before forwarding it upstream. |
-| 15 | <code>proxy_connect_timeout 3s;</code> | Limits how long Nginx waits to establish an upstream connection. |
-| 16 | <code>proxy_read_timeout 30s;</code> | Limits idle time while Nginx waits to read more upstream response data. |
-| 17 | <code>}</code> | Opens or closes the current configuration block. |
+| 11 | <code>proxy_set_header Connection "";</code> | Removes the default hop-by-hop Connection header on normal HTTP proxy requests so supported upstream keepalive can be reused. WebSocket upgrades need their separate explicit Upgrade/Connection policy instead. |
+| 12 | <code>proxy_set_header Host $host;</code> | Overwrites the named request header before forwarding it upstream. |
+| 13 | <code>proxy_set_header X-Real-IP $remote_addr;</code> | Overwrites the named request header before forwarding it upstream. |
+| 14 | <code>proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;</code> | Overwrites the named request header before forwarding it upstream. |
+| 15 | <code>proxy_set_header X-Forwarded-Proto $scheme;</code> | Overwrites the named request header before forwarding it upstream. |
+| 16 | <code>proxy_connect_timeout 3s;</code> | Limits how long Nginx waits to establish an upstream connection. |
+| 17 | <code>proxy_read_timeout 30s;</code> | Limits idle time while Nginx waits to read more upstream response data. |
 | 18 | <code>}</code> | Opens or closes the current configuration block. |
+| 19 | <code>}</code> | Opens or closes the current configuration block. |
 
 Line by line:
 
@@ -204,8 +206,8 @@ location /api/ { proxy_pass http://backend/; }
 
 | Line | Command or configuration | What it does |
 |---:|---|---|
-| 1 | <code>location /api/ { proxy_pass http://backend; }</code> | Opens a URI-matching block whose rules apply to matching requests. |
-| 2 | <code>location /api/ { proxy_pass http://backend/; }</code> | Opens a URI-matching block whose rules apply to matching requests. |
+| 1 | <code>location /api/ { proxy_pass http://backend; }</code> | Illustrative alternative: matches /api/ and forwards without a replacement URI, preserving the relevant original request path such as /api/item. |
+| 2 | <code>location /api/ { proxy_pass http://backend/; }</code> | Illustrative alternative, not a second block to enable simultaneously: replaces the matching /api/ prefix with /, so /api/item normally becomes /item upstream. |
 
 Without a URI, Nginx generally forwards the normalized original URI. With the trailing slash URI, the matching prefix is replaced. Test exact paths, encoded characters, redirects, and application route expectations.
 
@@ -225,12 +227,12 @@ curl --fail --resolve app.realsam.ir:80:192.0.2.10 \
 
 | Line | Command or configuration | What it does |
 |---:|---|---|
-| 1 | <code>sudo nginx -t</code> | Invokes Nginx with the shown validation, build-information, or configuration-dump option. |
-| 2 | <code>sudo systemctl reload nginx.service</code> | Inspects or changes the named systemd unit; reload is used only after validation. |
-| 3 | <code>systemctl status nginx.service --no-pager</code> | Inspects or changes the named systemd unit; reload is used only after validation. |
+| 1 | <code>sudo nginx -t</code> | Parses Nginx configuration and checks referenced files can be opened, without reloading the running service. Fix errors before reload. |
+| 2 | <code>sudo systemctl reload nginx.service</code> | Asks nginx.service to reread its application configuration using its supported reload operation. Run its native validator first; reload is not daemon-reload and is unsupported by some units. Check the actual client response afterward. |
+| 3 | <code>systemctl status nginx.service --no-pager</code> | Shows current unit state, recent log excerpts, and process details for nginx.service; --no-pager, when present, disables interactive paging. An active unit does not prove a remote request succeeds. |
 | 4 | <code>sudo journalctl -u nginx.service --since '-5 minutes'</code> | Reads systemd journal records using the shown unit, priority, boot, or time filter. |
 | 5 | <code>curl --fail --resolve app.realsam.ir:80:192.0.2.10 \</code> | Makes a bounded HTTP request with the shown name-resolution, header, output, or failure options. |
-| 6 | <code>http://app.realsam.ir/health</code> | Executes or defines this step as part of the surrounding example; its effect is bounded by the current context. |
+| 6 | <code>http://app.realsam.ir/health</code> | Supplies the health-check HTTP URL to the preceding continued curl command, with the selected hostname and /health path. |
 
 A graceful reload starts workers with new configuration and asks old workers to finish. Long-lived connections can keep old workers. Monitor process generations and memory. A successful systemd reload job does not prove the new site serves the intended response.
 
@@ -250,10 +252,10 @@ log_format main_timed '$remote_addr - $request_id [$time_iso8601] '
 | Line | Command or configuration | What it does |
 |---:|---|---|
 | 1 | <code>log_format main_timed '$remote_addr - $request_id [$time_iso8601] '</code> | Defines a named access-log format and its recorded fields. |
-| 2 | <code>'"$request" $status $body_bytes_sent '</code> | Executes or defines this step as part of the surrounding example; its effect is bounded by the current context. |
-| 3 | <code>'rt=$request_time uct=$upstream_connect_time '</code> | Assigns the shown value to `'rt` in this configuration or shell context. |
-| 4 | <code>'uht=$upstream_header_time urt=$upstream_response_time '</code> | Assigns the shown value to `'uht` in this configuration or shell context. |
-| 5 | <code>'us=$upstream_status';</code> | Assigns the shown value to `'us` in this configuration or shell context. |
+| 2 | <code>'"$request" $status $body_bytes_sent '</code> | Adds the request line, final HTTP status, and body bytes sent to the continued Nginx log-format string; this is not a separate command. |
+| 3 | <code>'rt=$request_time uct=$upstream_connect_time '</code> | Adds total request duration and upstream connection duration fields to the log string; rt is a literal label, not a shell assignment. |
+| 4 | <code>'uht=$upstream_header_time urt=$upstream_response_time '</code> | Adds time until upstream headers and full upstream response timing to the log string; multiple attempts may produce lists. |
+| 5 | <code>'us=$upstream_status';</code> | Adds upstream response status and terminates the Nginx directive with a semicolon; no shell variable is assigned here. |
 
 Request time is total Nginx processing; upstream timings separate connection, first header, and response. Multi-upstream attempts can produce comma-separated values. Do not log Authorization, cookies, tokens, or full sensitive query strings.
 
@@ -273,9 +275,9 @@ sudo journalctl -u nginx.service -b
 
 | Line | Command or configuration | What it does |
 |---:|---|---|
-| 1 | <code>systemctl status nginx.service</code> | Inspects or changes the named systemd unit; reload is used only after validation. |
+| 1 | <code>systemctl status nginx.service</code> | Shows current unit state, recent log excerpts, and process details for nginx.service; --no-pager, when present, disables interactive paging. An active unit does not prove a remote request succeeds. |
 | 2 | <code>sudo ss -lntp</code> | Displays listening or connected sockets with the requested protocol and process details. |
-| 3 | <code>sudo nginx -T</code> | Invokes Nginx with the shown validation, build-information, or configuration-dump option. |
+| 3 | <code>sudo nginx -T</code> | Validates and dumps the complete effective Nginx configuration including included files. Output may reveal secrets/internal topology; protect captures. A successful parse does not prove the site works. |
 | 4 | <code>sudo journalctl -u nginx.service -b</code> | Reads systemd journal records using the shown unit, priority, boot, or time filter. |
 
 The service may use a different config prefix, bind only another address, or have an old process after failed reload.
@@ -297,7 +299,7 @@ sudo -u nginx test -r /srv/www/app/public/index.html
 | 1 | <code>namei -l /srv/www/app/public/index.html</code> | Shows permissions and ownership for every component of a filesystem path. |
 | 2 | <code>ls -lZ /srv/www/app/public/index.html</code> | Lists the selected file metadata, including security labels when requested. |
 | 3 | <code>sudo ausearch -m AVC -ts recent</code> | Searches the audit log for recent SELinux AVC or other selected records. |
-| 4 | <code>sudo -u nginx test -r /srv/www/app/public/index.html</code> | Executes or defines this step as part of the surrounding example; its effect is bounded by the current context. |
+| 4 | <code>sudo -u nginx test -r /srv/www/app/public/index.html</code> | Tests whether the nginx Unix identity can read this file; zero means the Unix access test passes. This does not reproduce every nginx SELinux/domain/sandbox constraint. |
 
 Check every parent directory, file mode/ACL, service identity, SELinux, mount/sandbox, and Nginx location. Do not use `chmod -R 777`.
 

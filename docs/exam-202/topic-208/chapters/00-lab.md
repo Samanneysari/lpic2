@@ -35,8 +35,8 @@ sudo firewall-cmd --reload
 | Line | Command or configuration | What it does |
 |---:|---|---|
 | 1 | <code>sudo dnf install nginx</code> | Installs or inspects packages on a RHEL-family system. |
-| 2 | <code>sudo nginx -t</code> | Invokes Nginx with the shown validation, build-information, or configuration-dump option. |
-| 3 | <code>sudo systemctl enable --now nginx.service</code> | Inspects or changes the named systemd unit; reload is used only after validation. |
+| 2 | <code>sudo nginx -t</code> | Parses Nginx configuration and checks referenced files can be opened, without reloading the running service. Fix errors before reload. |
+| 3 | <code>sudo systemctl enable --now nginx.service</code> | Creates the unit's install/boot activation links for --now nginx.service. --now additionally starts it in this session; enable without --now does not start it. |
 | 4 | <code>sudo firewall-cmd --zone=public --add-service=http --permanent</code> | Inspects or changes firewalld policy using the stated runtime or permanent option. |
 | 5 | <code>sudo firewall-cmd --reload</code> | Inspects or changes firewalld policy using the stated runtime or permanent option. |
 
@@ -152,8 +152,8 @@ curl --fail --silent --show-error \
 
 | Line | Command or configuration | What it does |
 |---:|---|---|
-| 1 | <code>sudo nginx -t</code> | Invokes Nginx with the shown validation, build-information, or configuration-dump option. |
-| 2 | <code>sudo systemctl reload nginx.service</code> | Inspects or changes the named systemd unit; reload is used only after validation. |
+| 1 | <code>sudo nginx -t</code> | Parses Nginx configuration and checks referenced files can be opened, without reloading the running service. Fix errors before reload. |
+| 2 | <code>sudo systemctl reload nginx.service</code> | Asks nginx.service to reread its application configuration using its supported reload operation. Run its native validator first; reload is not daemon-reload and is unsupported by some units. Check the actual client response afterward. |
 | 3 | <code>curl --fail --silent --show-error \</code> | Makes a bounded HTTP request with the shown name-resolution, header, output, or failure options. |
 | 4 | <code>--resolve app.realsam.ir:80:127.0.0.1 \</code> | Adds the shown option or argument to the continued command; the trailing backslash continues it when present. |
 | 5 | <code>http://app.realsam.ir/</code> | Executes or defines this step as part of the surrounding example; its effect is bounded by the current context. |
@@ -199,9 +199,9 @@ ls -lZ /srv/www/app.realsam.ir/public/index.html
 
 | Line | Command or configuration | What it does |
 |---:|---|---|
-| 1 | <code>systemctl status nginx.service --no-pager</code> | Inspects or changes the named systemd unit; reload is used only after validation. |
+| 1 | <code>systemctl status nginx.service --no-pager</code> | Shows current unit state, recent log excerpts, and process details for nginx.service; --no-pager, when present, disables interactive paging. An active unit does not prove a remote request succeeds. |
 | 2 | <code>sudo journalctl -u nginx.service --since '-10 minutes'</code> | Reads systemd journal records using the shown unit, priority, boot, or time filter. |
-| 3 | <code>sudo nginx -T</code> | Invokes Nginx with the shown validation, build-information, or configuration-dump option. |
+| 3 | <code>sudo nginx -T</code> | Validates and dumps the complete effective Nginx configuration including included files. Output may reveal secrets/internal topology; protect captures. A successful parse does not prove the site works. |
 | 4 | <code>sudo ss -lntp 'sport = :80'</code> | Displays listening or connected sockets with the requested protocol and process details. |
 | 5 | <code>namei -l /srv/www/app.realsam.ir/public/index.html</code> | Shows permissions and ownership for every component of a filesystem path. |
 | 6 | <code>ls -lZ /srv/www/app.realsam.ir/public/index.html</code> | Lists the selected file metadata, including security labels when requested. |

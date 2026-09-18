@@ -23,9 +23,9 @@ rpm -q nginx httpd openssl
 
 | Line | Command or configuration | What it does |
 |---:|---|---|
-| 1 | <code>nginx -V</code> | Invokes Nginx with the shown validation, build-information, or configuration-dump option. |
-| 2 | <code>httpd -V</code> | Inspects or controls the Apache HTTP Server using its RHEL-family command name. |
-| 3 | <code>apachectl -M</code> | Validates, inspects, or controls Apache through its administration wrapper. |
+| 1 | <code>nginx -V</code> | Prints Nginx version, build arguments, and compiled module/features to standard error; 2>&1, when present, merges that output into standard output. |
+| 2 | <code>httpd -V</code> | Prints Apache build/version settings, configuration roots, and MPM information. A grep filter narrows the display; no server configuration is changed. |
+| 3 | <code>apachectl -M</code> | Lists Apache's loaded modules. A pipe to sort orders the list; a pipe to grep mpm selects the active MPM information. A directive cannot work without its providing module. |
 | 4 | <code>openssl version -a</code> | Uses OpenSSL to create or inspect keys, CSRs, certificates, or a TLS connection. |
 | 5 | <code>rpm -q nginx httpd openssl</code> | Queries installed RPM package versions and metadata. |
 

@@ -56,6 +56,8 @@ Build DHCP in an isolated lab, validate before service start, and inspect leases
 
 ## 210.1 DHCP
 
+ISC DHCP is retained here for the exam's dhcpd syntax. [ISC ended general maintenance at the end of 2022](https://www.isc.org/dhcp/); use only an isolated legacy lab and evaluate a supported implementation such as Kea for new deployments. Kea configuration is not a drop-in dhcpd.conf replacement.
+
 DHCPv4 normally uses UDP 67 on the server and UDP 68 on the client. The DORA flow is Discover, Offer, Request, and Acknowledge.
 
 ### Safe DHCPv4 example
@@ -89,18 +91,18 @@ host printer1 {
 | 1 | <code>authoritative;</code> | Declares that this DHCP server is authoritative for its configured subnets, allowing it to reject invalid leases quickly. |
 | 2 | <code>default-lease-time 3600;</code> | Sets the normal DHCP lease duration in seconds. |
 | 3 | <code>max-lease-time 86400;</code> | Sets the longest lease duration this DHCP server will grant. |
-| 5 | <code>option domain-name "realsam.ir";</code> | Sends realsam.ir as the client's DNS search domain. |
-| 6 | <code>option domain-name-servers 10.20.0.53;</code> | Sends the listed DNS resolver address to DHCP clients. |
-| 8 | <code>subnet 10.20.0.0 netmask 255.255.255.0 {</code> | Opens the DHCP scope for the stated IPv4 network and netmask. |
-| 9 | <code>option routers 10.20.0.1;</code> | Sends the default-gateway address to clients in this scope. |
-| 10 | <code>option broadcast-address 10.20.0.255;</code> | Sends the IPv4 broadcast address for this subnet. |
-| 11 | <code>range 10.20.0.100 10.20.0.200;</code> | Defines the first and last dynamically assignable address in this DHCP pool. |
-| 12 | <code>}</code> | Closes the configuration or multi-line value opened above. |
-| 14 | <code>host printer1 {</code> | Opens a fixed DHCP host reservation with the shown label. |
-| 15 | <code>hardware ethernet 02:00:00:00:20:20;</code> | Matches the reservation to this client MAC address. |
-| 16 | <code>fixed-address 10.20.0.20;</code> | Reserves the shown IPv4 address for the matched host. |
-| 17 | <code>option host-name "printer1";</code> | Sends the shown host name to this reserved client. |
-| 18 | <code>}</code> | Closes the configuration or multi-line value opened above. |
+| 4 | <code>option domain-name "realsam.ir";</code> | Sends realsam.ir as the client's DNS search domain. |
+| 5 | <code>option domain-name-servers 10.20.0.53;</code> | Sends the listed DNS resolver address to DHCP clients. |
+| 6 | <code>subnet 10.20.0.0 netmask 255.255.255.0 {</code> | Opens the DHCP scope for the stated IPv4 network and netmask. |
+| 7 | <code>option routers 10.20.0.1;</code> | Sends the default-gateway address to clients in this scope. |
+| 8 | <code>option broadcast-address 10.20.0.255;</code> | Sends the IPv4 broadcast address for this subnet. |
+| 9 | <code>range 10.20.0.100 10.20.0.200;</code> | Defines the first and last dynamically assignable address in this DHCP pool. |
+| 10 | <code>}</code> | Closes the configuration or multi-line value opened above. |
+| 11 | <code>host printer1 {</code> | Opens a fixed DHCP host reservation with the shown label. |
+| 12 | <code>hardware ethernet 02:00:00:00:20:20;</code> | Matches the reservation to this client MAC address. |
+| 13 | <code>fixed-address 10.20.0.20;</code> | Reserves the shown IPv4 address for the matched host. |
+| 14 | <code>option host-name "printer1";</code> | Sends the shown host name to this reserved client. |
+| 15 | <code>}</code> | Closes the configuration or multi-line value opened above. |
 
 Keep fixed addresses outside the dynamic range. Do not use .local as a normal unicast DNS suffix.
 
@@ -108,7 +110,7 @@ Validate and inspect:
 
 ~~~bash
 sudo dhcpd -t -cf /etc/dhcp/dhcpd.conf
-sudo systemctl reload dhcpd
+sudo systemctl restart dhcpd
 sudo journalctl -u dhcpd
 sudo less /var/lib/dhcpd/dhcpd.leases
 arp -an
@@ -120,7 +122,7 @@ arp -an
 | Line | Command or configuration | What it does |
 |---:|---|---|
 | 1 | <code>sudo dhcpd -t -cf /etc/dhcp/dhcpd.conf</code> | sudo requests administrator privileges for this operation. Runs ISC DHCP or validates the configuration and lease context without starting it. |
-| 2 | <code>sudo systemctl reload dhcpd</code> | sudo requests administrator privileges for this operation. Inspects or changes systemd units, targets, enablement, or system state. |
+| 2 | <code>sudo systemctl restart dhcpd</code> | Stops and starts dhcpd to load the intended reviewed configuration. Existing sessions/work can disconnect; validate first and keep console recovery access. |
 | 3 | <code>sudo journalctl -u dhcpd</code> | sudo requests administrator privileges for this operation. Reads structured systemd journal records with the shown unit or time filter. |
 | 4 | <code>sudo less /var/lib/dhcpd/dhcpd.leases</code> | sudo requests administrator privileges for this operation. Opens a file in a pager for safe inspection. |
 | 5 | <code>arp -an</code> | Displays or changes the legacy IPv4 neighbor cache; ip neigh is the modern replacement. |
@@ -226,6 +228,8 @@ Types:
 
 Common controls are required, requisite, sufficient, and optional. Order matters.
 
+required remembers failure but continues; requisite stops this stack immediately on failure; sufficient can return early on success only if no earlier required module failed; optional normally does not determine the result when other applicable modules exist. Extended bracket controls can change these rules explicitly. Practice the [isolated PAM demonstration](../guided-services.md) before modifying a shared login stack.
+
 Important modules:
 
 - pam_unix: local passwords
@@ -240,7 +244,7 @@ Local identity files:
 
 ~~~bash
 getent passwd alice
-sudo getent shadow alice
+sudo passwd -S alice
 grep '^passwd:' /etc/nsswitch.conf
 ~~~
 
@@ -250,7 +254,7 @@ grep '^passwd:' /etc/nsswitch.conf
 | Line | Command or configuration | What it does |
 |---:|---|---|
 | 1 | <code>getent passwd alice</code> | Queries an NSS database such as hosts, passwd, or group. |
-| 2 | <code>sudo getent shadow alice</code> | sudo requests administrator privileges for this operation. Queries an NSS database such as hosts, passwd, or group. |
+| 2 | <code>sudo passwd -S alice</code> | Shows local password status/aging without printing a password hash. Status labels differ by tool version; use the installed manual. Protect /etc/shadow and never publish its contents in exercise output. |
 | 3 | <code>grep '^passwd:' /etc/nsswitch.conf</code> | Selects lines that match the requested text or expression. |
 
 /etc/shadow must not be world-readable.
@@ -280,12 +284,12 @@ cache_credentials = true
 | 1 | <code>[sssd]</code> | Opens the named INI-style configuration section. |
 | 2 | <code>services = nss, pam</code> | Enables the NSS and PAM responders in SSSD. |
 | 3 | <code>domains = realsam</code> | Activates the named SSSD domain section. |
-| 5 | <code>[domain/realsam]</code> | Opens the named INI-style configuration section. |
-| 6 | <code>id_provider = ldap</code> | Obtains user and group identity data from LDAP. |
-| 7 | <code>auth_provider = ldap</code> | Uses LDAP as the authentication provider for this SSSD domain. |
-| 8 | <code>ldap_uri = ldaps://ldap.realsam.ir</code> | Connects SSSD to ldap.realsam.ir using LDAP protected by TLS. |
-| 9 | <code>ldap_search_base = dc=realsam,dc=ir</code> | Sets the base distinguished name under which SSSD searches for identities. |
-| 10 | <code>cache_credentials = true</code> | Allows SSSD to cache credential verifiers for controlled offline authentication. |
+| 4 | <code>[domain/realsam]</code> | Opens the named INI-style configuration section. |
+| 5 | <code>id_provider = ldap</code> | Obtains user and group identity data from LDAP. |
+| 6 | <code>auth_provider = ldap</code> | Uses LDAP as the authentication provider for this SSSD domain. |
+| 7 | <code>ldap_uri = ldaps://ldap.realsam.ir</code> | Connects SSSD to ldap.realsam.ir using LDAP protected by TLS. |
+| 8 | <code>ldap_search_base = dc=realsam,dc=ir</code> | Sets the base distinguished name under which SSSD searches for identities. |
+| 9 | <code>cache_credentials = true</code> | Allows SSSD to cache credential verifiers for controlled offline authentication. |
 
 Protect /etc/sssd/sssd.conf with mode 0600.
 
@@ -302,7 +306,7 @@ id directory-user
 | Line | Command or configuration | What it does |
 |---:|---|---|
 | 1 | <code>sudo sssctl config-check</code> | sudo requests administrator privileges for this operation. Checks and diagnoses SSSD configuration, domains, and cached identities. |
-| 2 | <code>sudo systemctl restart sssd</code> | sudo requests administrator privileges for this operation. Inspects or changes systemd units, targets, enablement, or system state. |
+| 2 | <code>sudo systemctl restart sssd</code> | Stops and starts sssd to load the intended reviewed configuration. Existing sessions/work can disconnect; validate first and keep console recovery access. |
 | 3 | <code>getent passwd directory-user</code> | Queries an NSS database such as hosts, passwd, or group. |
 | 4 | <code>id directory-user</code> | Shows the resolved user ID, group ID, and supplementary groups. |
 
@@ -326,12 +330,12 @@ mail: alice@realsam.ir
 
 | Line | Command or configuration | What it does |
 |---:|---|---|
-| 1 | <code>dn: uid=alice,ou=People,dc=realsam,dc=ir</code> | Sets the LDAP attribute dn to the value shown after the colon. |
-| 2 | <code>objectClass: inetOrgPerson</code> | Sets the LDAP attribute objectClass to the value shown after the colon. |
-| 3 | <code>uid: alice</code> | Sets the LDAP attribute uid to the value shown after the colon. |
-| 4 | <code>cn: Alice Realsam</code> | Sets the LDAP attribute cn to the value shown after the colon. |
-| 5 | <code>sn: Realsam</code> | Sets the LDAP attribute sn to the value shown after the colon. |
-| 6 | <code>mail: alice@realsam.ir</code> | Sets the LDAP attribute mail to the value shown after the colon. |
+| 1 | <code>dn: uid=alice,ou=People,dc=realsam,dc=ir</code> | Identifies Alice's entry by distinguished name. dn is the LDIF record identifier, not an ordinary LDAP attribute; the People parent and suffix must already exist. |
+| 2 | <code>objectClass: inetOrgPerson</code> | Uses a contact/person schema class inheriting person attributes; cn and sn must be present. It does not by itself define a Unix login account. |
+| 3 | <code>uid: alice</code> | Sets a login-like identifier used by searches and this entry's naming component; this is not the numeric Unix uidNumber. |
+| 4 | <code>cn: Alice Realsam</code> | Supplies the required common/display name. |
+| 5 | <code>sn: Realsam</code> | Supplies the required surname inherited from the person schema. |
+| 6 | <code>mail: alice@realsam.ir</code> | Stores a contact address; it does not provision a mailbox or prove email delivery works. |
 
 Search:
 
@@ -346,7 +350,7 @@ ldapsearch -x -H ldaps://ldap.realsam.ir \
 | Line | Command or configuration | What it does |
 |---:|---|---|
 | 1 | <code>ldapsearch -x -H ldaps://ldap.realsam.ir \</code> | Binds to LDAP and searches with the supplied base, scope, filter, and attributes. The final backslash continues this logical command on the next physical line. |
-| 2 | <code>-b dc=realsam,dc=ir "(uid=alice)"</code> | This physical line adds the shown option or argument to the command started on the previous line. |
+| 2 | <code>-b dc=realsam,dc=ir "(uid=alice)"</code> | Sets the LDAP search base to the suffix and filters for uid=alice. Quoting protects parentheses from the shell; without an explicit -s the usual search scope is the subtree. |
 
 Add, modify, delete, and change password:
 
@@ -354,7 +358,7 @@ Add, modify, delete, and change password:
 ldapadd -x -H ldaps://ldap.realsam.ir -D "cn=admin,dc=realsam,dc=ir" -W -f alice.ldif
 ldapmodify -x -H ldaps://ldap.realsam.ir -D "cn=admin,dc=realsam,dc=ir" -W -f change.ldif
 ldapdelete -x -H ldaps://ldap.realsam.ir -D "cn=admin,dc=realsam,dc=ir" -W "uid=alice,ou=People,dc=realsam,dc=ir"
-ldappasswd -x -H ldaps://ldap.realsam.ir -D "cn=admin,dc=realsam,dc=ir" -W "uid=alice,ou=People,dc=realsam,dc=ir"
+ldappasswd -x -H ldaps://ldap.realsam.ir -D "cn=admin,dc=realsam,dc=ir" -W -S "uid=alice,ou=People,dc=realsam,dc=ir"
 ~~~
 
 <!-- LINE-BY-LINE 12 -->
@@ -365,7 +369,7 @@ ldappasswd -x -H ldaps://ldap.realsam.ir -D "cn=admin,dc=realsam,dc=ir" -W "uid=
 | 1 | <code>ldapadd -x -H ldaps://ldap.realsam.ir -D "cn=admin,dc=realsam,dc=ir" -W -f alice.ldif</code> | Adds LDIF entries to LDAP after the selected authentication. |
 | 2 | <code>ldapmodify -x -H ldaps://ldap.realsam.ir -D "cn=admin,dc=realsam,dc=ir" -W -f change.ldif</code> | Applies LDIF modifications to existing directory entries. |
 | 3 | <code>ldapdelete -x -H ldaps://ldap.realsam.ir -D "cn=admin,dc=realsam,dc=ir" -W "uid=alice,ou=People,dc=realsam,dc=ir"</code> | Deletes the named LDAP entry after authentication. |
-| 4 | <code>ldappasswd -x -H ldaps://ldap.realsam.ir -D "cn=admin,dc=realsam,dc=ir" -W "uid=alice,ou=People,dc=realsam,dc=ir"</code> | Changes an LDAP password using the password-modify operation. |
+| 4 | <code>ldappasswd -x -H ldaps://ldap.realsam.ir -D "cn=admin,dc=realsam,dc=ir" -W -S "uid=alice,ou=People,dc=realsam,dc=ir"</code> | Uses a simple bind (-x) over verified LDAPS (-H); -D names the administrator, -W prompts for its current password, and -S prompts twice for Alice's new password. The final DN identifies the entry whose password is changed. Without -S or another new-password option the server may generate and return a password instead. |
 
 Use TLS and certificate validation. Avoid placing bind passwords on the command line.
 

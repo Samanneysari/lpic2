@@ -57,7 +57,7 @@ sudo find /srv/www -xdev -type f -perm /002 -ls
 | Line | Command or configuration | What it does |
 |---:|---|---|
 | 1 | <code>namei -l /srv/www/app/public/index.html</code> | Shows permissions and ownership for every component of a filesystem path. |
-| 2 | <code>getfacl -p /srv/www/app/public</code> | Executes or defines this step as part of the surrounding example; its effect is bounded by the current context. |
+| 2 | <code>getfacl -p /srv/www/app/public</code> | Prints this directory's access/default ACLs with the absolute path (-p); inspect the mask because it can limit named-user/group permissions. |
 | 3 | <code>ls -ldZ /srv/www/app/public</code> | Lists the selected file metadata, including security labels when requested. |
 | 4 | <code>sudo find /srv/www -xdev -type f -perm /002 -ls</code> | Selects filesystem objects using the shown safe criteria and action. |
 
@@ -118,8 +118,8 @@ rpm -Va nginx httpd
 | Line | Command or configuration | What it does |
 |---:|---|---|
 | 1 | <code>sudo dnf updateinfo list --security</code> | Installs or inspects packages on a RHEL-family system. |
-| 2 | <code>nginx -V 2&gt;&amp;1</code> | Invokes Nginx with the shown validation, build-information, or configuration-dump option. |
-| 3 | <code>apachectl -M</code> | Validates, inspects, or controls Apache through its administration wrapper. |
+| 2 | <code>nginx -V 2&gt;&amp;1</code> | Prints Nginx version, build arguments, and compiled module/features to standard error; 2>&1, when present, merges that output into standard output. |
+| 3 | <code>apachectl -M</code> | Lists Apache's loaded modules. A pipe to sort orders the list; a pipe to grep mpm selects the active MPM information. A directive cannot work without its providing module. |
 | 4 | <code>rpm -Va nginx httpd</code> | Queries installed RPM package versions and metadata. |
 
 Verify package provenance and support. A changed config is expected in RPM verification and must be reconciled with change records. Remove unused modules only after testing.
@@ -140,9 +140,9 @@ systemctl show nginx.service -p User -p Group -p NoNewPrivileges \
 
 | Line | Command or configuration | What it does |
 |---:|---|---|
-| 1 | <code>systemctl cat nginx.service</code> | Inspects or changes the named systemd unit; reload is used only after validation. |
-| 2 | <code>systemd-analyze security nginx.service</code> | Executes or defines this step as part of the surrounding example; its effect is bounded by the current context. |
-| 3 | <code>systemctl show nginx.service -p User -p Group -p NoNewPrivileges \</code> | Inspects or changes the named systemd unit; reload is used only after validation. |
+| 1 | <code>systemctl cat nginx.service</code> | Prints the packaged definition and drop-in overrides for nginx.service, revealing the effective source files without changing the unit. |
+| 2 | <code>systemd-analyze security nginx.service</code> | Reports an assessment of systemd sandbox settings for this unit; a numeric score is not proof the application is secure or functional. |
+| 3 | <code>systemctl show nginx.service -p User -p Group -p NoNewPrivileges \</code> | Prints the requested systemd properties for nginx.service -p User -p Group -p NoNewPrivileges \; each -p selects a property and does not alter it. |
 | 4 | <code>-p ProtectSystem -p ReadWritePaths -p CapabilityBoundingSet</code> | Adds the shown option or argument to the continued command; the trailing backslash continues it when present. |
 
 Add one sandbox directive at a time. Web servers may need privileged bind, logs, runtime PID/socket directories, certificate reads, and content. A perfect score that prevents reload or renewal is not production security.

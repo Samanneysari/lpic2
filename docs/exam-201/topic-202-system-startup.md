@@ -7,7 +7,7 @@ Objectives: 202.1, 202.2, and 202.3
 
 ### What happens when Linux starts
 
-Startup is a sequence of separate components. Firmware initializes hardware and selects a boot device. The bootloader loads a Linux kernel and an initial RAM filesystem. The kernel initializes core hardware, mounts the temporary initramfs environment, discovers the real root filesystem, and starts PID 1. On most current distributions PID 1 is systemd, which starts units needed for the selected target.
+Startup is a sequence of separate components. Firmware initializes hardware and selects a boot device. The bootloader loads a Linux kernel and an initial RAM filesystem. The kernel initializes core hardware and starts the initramfs `/init` program as PID 1. That early userspace discovers and mounts the real root filesystem, then hands control to the real init program, normally systemd. The handoff normally preserves PID 1. systemd starts units needed for the selected target.
 
 The initramfs is a small temporary root filesystem. It contains the drivers and tools needed before the normal root filesystem is available, such as storage, RAID, LVM, encryption, or network-root support. A system may fail before reaching the real root filesystem if the initramfs is missing a required driver.
 
@@ -41,8 +41,8 @@ A normal boot follows this path:
 2. Firmware selects a boot device.
 3. A bootloader loads the kernel and initramfs.
 4. The kernel initializes CPU, memory, and drivers.
-5. Initramfs finds and mounts the real root filesystem.
-6. The kernel starts PID 1, normally systemd.
+5. The kernel starts `/init` as PID 1 in the initramfs; this program finds and mounts the real root filesystem.
+6. Early userspace switches to the real root and executes the real init program, normally systemd, retaining PID 1.
 7. systemd reaches the configured target and starts services.
 
 Knowing the stage tells you where to troubleshoot.
@@ -68,8 +68,8 @@ systemd-delta
 
 | Line | Command or configuration | What it does |
 |---:|---|---|
-| 1 | <code>sudo systemctl edit sshd.service</code> | sudo requests administrator privileges for this operation. Inspects or changes systemd units, targets, enablement, or system state. |
-| 2 | <code>sudo systemctl daemon-reload</code> | sudo requests administrator privileges for this operation. Inspects or changes systemd units, targets, enablement, or system state. |
+| 1 | <code>sudo systemctl edit sshd.service</code> | Opens an editor to create a local drop-in override for sshd.service instead of modifying vendor files. Review the unit section and keep a backup; applying new settings to a process may still require a restart. |
+| 2 | <code>sudo systemctl daemon-reload</code> | Rereads systemd unit files and dependency definitions. It does not reload the application's own config or automatically restart its process. |
 | 3 | <code>systemd-delta</code> | Shows local systemd overrides that differ from packaged unit files. |
 
 Useful commands:
@@ -92,16 +92,16 @@ systemctl list-dependencies multi-user.target
 
 | Line | Command or configuration | What it does |
 |---:|---|---|
-| 1 | <code>systemctl get-default</code> | Inspects or changes systemd units, targets, enablement, or system state. |
-| 2 | <code>systemctl set-default multi-user.target</code> | Inspects or changes systemd units, targets, enablement, or system state. |
-| 3 | <code>systemctl list-units --type=service</code> | Inspects or changes systemd units, targets, enablement, or system state. |
-| 4 | <code>systemctl list-unit-files</code> | Inspects or changes systemd units, targets, enablement, or system state. |
-| 5 | <code>systemctl status service</code> | Inspects or changes systemd units, targets, enablement, or system state. |
-| 6 | <code>systemctl enable --now service</code> | Inspects or changes systemd units, targets, enablement, or system state. |
-| 7 | <code>systemctl disable --now service</code> | Inspects or changes systemd units, targets, enablement, or system state. |
-| 8 | <code>systemctl mask service</code> | Inspects or changes systemd units, targets, enablement, or system state. |
-| 9 | <code>systemctl cat service</code> | Inspects or changes systemd units, targets, enablement, or system state. |
-| 10 | <code>systemctl list-dependencies multi-user.target</code> | Inspects or changes systemd units, targets, enablement, or system state. |
+| 1 | <code>systemctl get-default</code> | Prints the target selected for future normal boots; it does not change the running target. |
+| 2 | <code>systemctl set-default multi-user.target</code> | Changes the default boot target to non-graphical multi-user mode. Requires authorization and affects future boots, not immediate target isolation; keep the previous default for rollback. |
+| 3 | <code>systemctl list-units --type=service</code> | Lists currently loaded service units with runtime state; inactive/unloaded installed unit files may be absent. |
+| 4 | <code>systemctl list-unit-files</code> | Lists installed unit files and enablement/mask states, distinct from current runtime status. |
+| 5 | <code>systemctl status service</code> | Shows current unit state, recent log excerpts, and process details for service; --no-pager, when present, disables interactive paging. An active unit does not prove a remote request succeeds. |
+| 6 | <code>systemctl enable --now service</code> | Creates the chosen service's install/boot activation links and starts it now (--now). Replace service with a real noncritical lab unit and obtain the required authorization. Enable without --now does not start it. |
+| 7 | <code>systemctl disable --now service</code> | Removes the chosen service's install/boot activation links and stops it now (--now). Disabling alone does not prevent later manual/dependency activation; use only a dummy lab unit. |
+| 8 | <code>systemctl mask service</code> | Blocks ordinary activation of service by linking its definition to /dev/null. This is stronger than disable and can break dependencies; use a dummy lab unit, not a critical service. |
+| 9 | <code>systemctl cat service</code> | Prints the packaged definition and drop-in overrides for service, revealing the effective source files without changing the unit. |
+| 10 | <code>systemctl list-dependencies multi-user.target</code> | Lists systemd dependency relationships for multi-user.target; inspect ordering separately because dependencies and After/Before are different concepts. |
 
 Targets replace the common role of SysV runlevels. rescue.target is similar to single-user maintenance. multi-user.target is a non-graphical multi-user state. graphical.target adds the graphical environment.
 
@@ -161,8 +161,8 @@ sudo systemctl emergency
 
 | Line | Command or configuration | What it does |
 |---:|---|---|
-| 1 | <code>sudo systemctl rescue</code> | sudo requests administrator privileges for this operation. Inspects or changes systemd units, targets, enablement, or system state. |
-| 2 | <code>sudo systemctl emergency</code> | sudo requests administrator privileges for this operation. Inspects or changes systemd units, targets, enablement, or system state. |
+| 1 | <code>sudo systemctl rescue</code> | Switches to the rescue target, stopping much normal multi-user work. This can end remote sessions; use only a disposable VM console. |
+| 2 | <code>sudo systemctl emergency</code> | Switches to the minimal emergency target and can stop network/normal service access. Use the VM console with recovery credentials, never the only SSH session. |
 
 Emergency mode starts fewer services and may mount root read-only. Remount only when needed:
 
@@ -177,7 +177,7 @@ mount -o remount,rw /
 |---:|---|---|
 | 1 | <code>mount -o remount,rw /</code> | Attaches a filesystem to the directory tree, remounts it, or displays mount data. |
 
-Before running fsck, the target filesystem must be unmounted or mounted read-only. Running a repair against an active writable filesystem can destroy data.
+Before running a repairing filesystem check, unmount the target filesystem. For a root filesystem, boot trusted rescue media and ensure it is not mounted there either. A read-only mount is not a general permission to repair a mounted filesystem. Use the checker for the actual filesystem type; running generic repair commands against an active filesystem can destroy data.
 
 ~~~bash
 fsck -f /dev/DEVICE

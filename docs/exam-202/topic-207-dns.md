@@ -70,7 +70,7 @@ curl --verbose https://www.realsam.ir/
 | 1 | <code>getent ahosts www.realsam.ir</code> | Uses the system's NSS path, so it reflects sources such as files and DNS rather than forcing a DNS-only lookup. |
 | 2 | <code>resolvectl query www.realsam.ir</code> | Asks systemd-resolved and shows its selected interface, protocol, records, and validation state when that service is in use. |
 | 3 | <code>dig +trace www.realsam.ir A</code> | Starts from root referrals and displays the delegation path toward the authoritative A answer; it does not reproduce browser, NSS, or recursive-cache behavior. |
-| 4 | <code>openssl s_client -connect www.realsam.ir:443 -servername www.realsam.ir</code> | Opens a TLS connection with SNI so the certificate chain and negotiated TLS details can be inspected. |
+| 4 | <code>openssl s_client -connect www.realsam.ir:443 -servername www.realsam.ir</code> | Starts a TLS diagnostic client with the shown endpoint, explicitly sending SNI. This command alone is not a strict identity-validation gate: add -verify_hostname with the expected name and -verify_return_error, plus the trusted lab CA where needed. |
 | 5 | <code>curl --verbose https://www.realsam.ir/</code> | Shows name lookup, address connection, TLS, HTTP request headers, and the received HTTP response at a client level. |
 
 ### DNS messages, transport, and answer sections
@@ -246,15 +246,15 @@ options {
 | 3 | <code>10.20.0.0/24;</code> | Adds this host or network prefix to the surrounding BIND access-control list. |
 | 4 | <code>2001:db8:20::/64;</code> | Adds this host or network prefix to the surrounding BIND access-control list. |
 | 5 | <code>};</code> | Closes the configuration or multi-line value opened above. |
-| 7 | <code>options {</code> | Opens BIND's global server-options block. |
-| 8 | <code>listen-on port 53 { 127.0.0.1; 10.20.0.53; };</code> | Restricts BIND's IPv4 listening addresses and port. |
-| 9 | <code>listen-on-v6 port 53 { ::1; 2001:db8:20::53; };</code> | Restricts BIND's IPv6 listening addresses and port. |
-| 10 | <code>recursion yes;</code> | Enables recursive resolution, subject to the following client ACLs. |
-| 11 | <code>allow-recursion { trusted_clients; };</code> | Limits which clients may use recursive resolution. |
-| 12 | <code>allow-query-cache { trusted_clients; };</code> | Limits which clients may receive cached recursive answers. |
-| 13 | <code>forwarders { 192.0.2.53; 198.51.100.53; };</code> | Lists resolvers to which recursive questions are forwarded. |
-| 14 | <code>forward first;</code> | Controls whether normal recursion is attempted if forwarding fails. |
-| 15 | <code>};</code> | Closes the configuration or multi-line value opened above. |
+| 6 | <code>options {</code> | Opens BIND's global server-options block. |
+| 7 | <code>listen-on port 53 { 127.0.0.1; 10.20.0.53; };</code> | Restricts BIND's IPv4 listening addresses and port. |
+| 8 | <code>listen-on-v6 port 53 { ::1; 2001:db8:20::53; };</code> | Restricts BIND's IPv6 listening addresses and port. |
+| 9 | <code>recursion yes;</code> | Enables recursive resolution, subject to the following client ACLs. |
+| 10 | <code>allow-recursion { trusted_clients; };</code> | Limits which clients may use recursive resolution. |
+| 11 | <code>allow-query-cache { trusted_clients; };</code> | Limits which clients may receive cached recursive answers. |
+| 12 | <code>forwarders { 192.0.2.53; 198.51.100.53; };</code> | Lists resolvers to which recursive questions are forwarded. |
+| 13 | <code>forward first;</code> | Controls whether normal recursion is attempted if forwarding fails. |
+| 14 | <code>};</code> | Closes the configuration or multi-line value opened above. |
 
 A public authoritative server should normally disable recursion:
 
@@ -410,26 +410,26 @@ sip      IN A     203.0.113.40
 |---:|---|---|
 | 1 | <code>$ORIGIN realsam.ir.</code> | Sets the suffix added to relative names in this DNS zone file. |
 | 2 | <code>$TTL 3600</code> | Sets the default DNS cache lifetime in seconds. |
-| 4 | <code>@ IN SOA ns1.realsam.ir. hostmaster.realsam.ir. (</code> | Starts the SOA record with the primary server and responsible mailbox; serial and timing values follow. |
-| 5 | <code>2026081001 ; serial</code> | Sets the SOA serial; increase it after every published zone change. |
-| 6 | <code>1800       ; refresh</code> | Sets how often a secondary checks for a newer zone serial. |
-| 7 | <code>900        ; retry</code> | Sets how soon a secondary retries after a failed refresh. |
-| 8 | <code>1209600    ; expire</code> | Sets when a secondary stops serving data it can no longer refresh. |
-| 9 | <code>300        ; negative cache TTL</code> | Sets how long resolvers may cache a negative answer. |
-| 10 | <code>)</code> | Closes the configuration or multi-line value opened above. |
-| 12 | <code>@        IN NS    ns1.realsam.ir.</code> | Publishes an authoritative name server for this zone. |
-| 13 | <code>@        IN NS    ns2.realsam.ir.</code> | Publishes an authoritative name server for this zone. |
-| 15 | <code>ns1      IN A     203.0.113.53</code> | Maps the owner name to the shown IPv4 address. |
-| 16 | <code>ns2      IN A     198.51.100.53</code> | Maps the owner name to the shown IPv4 address. |
-| 17 | <code>@        IN A     203.0.113.20</code> | Maps the owner name to the shown IPv4 address. |
-| 18 | <code>www      IN A     203.0.113.20</code> | Maps the owner name to the shown IPv4 address. |
-| 19 | <code>www      IN AAAA  2001:db8:20::20</code> | Maps the owner name to the shown IPv6 address. |
-| 20 | <code>mail     IN A     203.0.113.25</code> | Maps the owner name to the shown IPv4 address. |
-| 21 | <code>@        IN MX 10 mail.realsam.ir.</code> | Publishes a mail exchanger; lower preference values are tried first. |
-| 22 | <code>proxy    IN A     203.0.113.30</code> | Maps the owner name to the shown IPv4 address. |
-| 23 | <code>_sip._tcp IN SRV 10 60 5060 sip.realsam.ir.</code> | Publishes a service target with priority, weight, port, and hostname. |
-| 24 | <code>sip      IN A     203.0.113.40</code> | Maps the owner name to the shown IPv4 address. |
-| 25 | <code>@        IN TXT   "v=spf1 mx -all"</code> | Publishes the shown text value, commonly for policy or verification. |
+| 3 | <code>@ IN SOA ns1.realsam.ir. hostmaster.realsam.ir. (</code> | Starts the SOA record with the primary server and responsible mailbox; serial and timing values follow. |
+| 4 | <code>2026081001 ; serial</code> | Sets the SOA serial; increase it after every published zone change. |
+| 5 | <code>1800       ; refresh</code> | Sets how often a secondary checks for a newer zone serial. |
+| 6 | <code>900        ; retry</code> | Sets how soon a secondary retries after a failed refresh. |
+| 7 | <code>1209600    ; expire</code> | Sets when a secondary stops serving data it can no longer refresh. |
+| 8 | <code>300        ; negative cache TTL</code> | Sets how long resolvers may cache a negative answer. |
+| 9 | <code>)</code> | Closes the configuration or multi-line value opened above. |
+| 10 | <code>@        IN NS    ns1.realsam.ir.</code> | Publishes an authoritative name server for this zone. |
+| 11 | <code>@        IN NS    ns2.realsam.ir.</code> | Publishes an authoritative name server for this zone. |
+| 12 | <code>ns1      IN A     203.0.113.53</code> | Maps the owner name to the shown IPv4 address. |
+| 13 | <code>ns2      IN A     198.51.100.53</code> | Maps the owner name to the shown IPv4 address. |
+| 14 | <code>@        IN A     203.0.113.20</code> | Maps the owner name to the shown IPv4 address. |
+| 15 | <code>www      IN A     203.0.113.20</code> | Maps the owner name to the shown IPv4 address. |
+| 16 | <code>www      IN AAAA  2001:db8:20::20</code> | Maps the owner name to the shown IPv6 address. |
+| 17 | <code>mail     IN A     203.0.113.25</code> | Maps the owner name to the shown IPv4 address. |
+| 18 | <code>@        IN MX 10 mail.realsam.ir.</code> | Publishes a mail exchanger; lower preference values are tried first. |
+| 19 | <code>proxy    IN A     203.0.113.30</code> | Maps the owner name to the shown IPv4 address. |
+| 20 | <code>_sip._tcp IN SRV 10 60 5060 sip.realsam.ir.</code> | Publishes a service target with priority, weight, port, and hostname. |
+| 21 | <code>sip      IN A     203.0.113.40</code> | Maps the owner name to the shown IPv4 address. |
+| 22 | <code>@        IN TXT   "v=spf1 mx -all"</code> | Publishes the shown text value, commonly for policy or verification. |
 
 The second SOA name represents hostmaster@realsam.ir; the first dot replaces the at sign. Increase the serial after every change.
 
@@ -549,8 +549,8 @@ $TTL 3600
 | 3 | <code>@ IN SOA ns1.realsam.ir. hostmaster.realsam.ir. (</code> | Begins the reverse zone's authority metadata and names its primary server and contact mailbox. |
 | 4 | <code>2026081001 1800 900 1209600 300</code> | Sets serial, refresh, retry, expire, and negative-cache values. |
 | 5 | <code>)</code> | Ends the multi-line SOA record. |
-| 6 | <code>@ IN NS ns1.realsam.ir.</code> | Publishes the first authoritative server for this reverse zone. |
-| 7 | <code>@ IN NS ns2.realsam.ir.</code> | Publishes the second authoritative server for this reverse zone. |
+| 6 | <code>@  IN NS  ns1.realsam.ir.</code> | Publishes the first authoritative server for this reverse zone. |
+| 7 | <code>@  IN NS  ns2.realsam.ir.</code> | Publishes the second authoritative server for this reverse zone. |
 | 8 | <code>20 IN PTR www.realsam.ir.</code> | Makes 203.0.113.20 reverse to the web hostname. |
 | 9 | <code>25 IN PTR mail.realsam.ir.</code> | Makes 203.0.113.25 reverse to the mail hostname. |
 | 10 | <code>30 IN PTR proxy.realsam.ir.</code> | Makes 203.0.113.30 reverse to the proxy hostname. |

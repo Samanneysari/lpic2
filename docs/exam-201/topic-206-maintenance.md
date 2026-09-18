@@ -54,10 +54,10 @@ gunzip file.gz
 
 | Line | Command or configuration | What it does |
 |---:|---|---|
-| 1 | <code>tar -xf source.tar</code> | Creates, lists, or extracts an archive with the shown compression and path options. |
-| 2 | <code>tar -xzf source.tar.gz</code> | Creates, lists, or extracts an archive with the shown compression and path options. |
-| 3 | <code>tar -xjf source.tar.bz2</code> | Creates, lists, or extracts an archive with the shown compression and path options. |
-| 4 | <code>tar -xJf source.tar.xz</code> | Creates, lists, or extracts an archive with the shown compression and path options. |
+| 1 | <code>tar -xf source.tar</code> | Extracts (-x) the tar archive named by -f into the current directory. List/review paths first and extract as a normal user in a dedicated empty directory. |
+| 2 | <code>tar -xzf source.tar.gz</code> | Extracts (-x) a gzip-compressed archive (-z) named by -f. It can overwrite same-path files in the current directory. |
+| 3 | <code>tar -xjf source.tar.bz2</code> | Extracts (-x) a bzip2-compressed archive (-j) named by -f; lowercase j is different from uppercase J. |
+| 4 | <code>tar -xJf source.tar.xz</code> | Extracts (-x) an xz-compressed archive (-J) named by -f into the current directory; uppercase J selects xz. |
 | 5 | <code>gunzip file.gz</code> | Decompresses a gzip-compressed file. |
 
 Traditional build:
@@ -76,12 +76,12 @@ sudo make install
 
 | Line | Command or configuration | What it does |
 |---:|---|---|
-| 1 | <code>tar -xJf program-1.0.tar.xz</code> | Creates, lists, or extracts an archive with the shown compression and path options. |
+| 1 | <code>tar -xJf program-1.0.tar.xz</code> | Extracts the verified program source archive using xz decompression; work as a normal user and inspect the resulting directory before building. |
 | 2 | <code>cd program-1.0</code> | Changes the shell's working directory. |
 | 3 | <code>./configure --prefix=/usr/local</code> | Checks build dependencies and prepares project-specific Makefiles using the shown options. |
 | 4 | <code>make</code> | Runs a target from the project's Makefile, such as compilation, installation, or cleanup. |
-| 5 | <code>make check</code> | Runs a target from the project's Makefile, such as compilation, installation, or cleanup. |
-| 6 | <code>sudo make install</code> | sudo requests administrator privileges for this operation. Runs a target from the project's Makefile, such as compilation, installation, or cleanup. |
+| 5 | <code>make check</code> | Runs the project's test target if its Makefile defines it. Read failed test logs before installation; not every source project has a check target. |
+| 6 | <code>sudo make install</code> | Runs this project's install target with root privileges, copying built files to its configured prefix. Review the install plan and retain an upgrade/uninstall manifest; do not compile arbitrary source as root. |
 
 /usr/src is a traditional source location. /usr/local keeps local software separate from distribution files.
 
@@ -100,9 +100,9 @@ patch -p1 < fix.patch
 |---:|---|---|
 | 1 | <code>uname -m</code> | Prints kernel release, architecture, or other system identity data. |
 | 2 | <code>./configure --help</code> | Checks build dependencies and prepares project-specific Makefiles using the shown options. |
-| 3 | <code>make -j"$(nproc)"</code> | Runs a target from the project's Makefile, such as compilation, installation, or cleanup. |
+| 3 | <code>make -j"$(nproc)"</code> | Builds the project's default target with up to the available processing-unit count of parallel jobs; $(nproc) supplies that count. More jobs also consume more RAM, so reduce parallelism in a small VM. |
 | 4 | <code>sudo install -m 0755 program /usr/local/bin/program</code> | sudo requests administrator privileges for this operation. Creates a file or directory with explicit owner, group, and permission mode. |
-| 5 | <code>patch -p1 < fix.patch</code> | Applies a unified or context diff to a source tree. |
+| 5 | <code>patch -p1 &lt; fix.patch</code> | Applies a unified or context diff to a source tree. |
 
 Verify upstream signatures or checksums. Record version, URL, options, installed files, and uninstall steps.
 
@@ -123,9 +123,9 @@ sudo tar -xzpf etc-backup.tar.gz -C /restore
 
 | Line | Command or configuration | What it does |
 |---:|---|---|
-| 1 | <code>sudo tar --one-file-system -czpf etc-backup.tar.gz /etc</code> | sudo requests administrator privileges for this operation. Creates, lists, or extracts an archive with the shown compression and path options. |
-| 2 | <code>tar -tzf etc-backup.tar.gz</code> | Creates, lists, or extracts an archive with the shown compression and path options. |
-| 3 | <code>sudo tar -xzpf etc-backup.tar.gz -C /restore</code> | sudo requests administrator privileges for this operation. Creates, lists, or extracts an archive with the shown compression and path options. |
+| 1 | <code>sudo tar --one-file-system -czpf etc-backup.tar.gz /etc</code> | Creates (-c) a gzip archive (-z) named by -f and records permission metadata (-p is principally significant during extraction). --one-file-system prevents descent into other mounted filesystems. GNU tar normally strips the leading /; protect this sensitive archive and do not overwrite a prior recovery copy. |
+| 2 | <code>tar -tzf etc-backup.tar.gz</code> | Lists (-t) the gzip archive (-z) named by -f without extracting; inspect contents and relative paths before restoration. |
+| 3 | <code>sudo tar -xzpf etc-backup.tar.gz -C /restore</code> | Extracts (-x) the gzip archive into the prepared isolated /restore directory (-C), restoring recorded permissions (-p) with root privilege. Review trusted contents first; do not restore directly over live /etc. |
 
 ### rsync
 
@@ -189,7 +189,7 @@ tar -tf archive.tar
 | Line | Command or configuration | What it does |
 |---:|---|---|
 | 1 | <code>sha256sum backup-file</code> | Calculates or checks a SHA-256 digest so a download can be verified. |
-| 2 | <code>tar -tf archive.tar</code> | Creates, lists, or extracts an archive with the shown compression and path options. |
+| 2 | <code>tar -tf archive.tar</code> | Lists paths stored in archive.tar without extracting or changing files; this checks structure, not application consistency. |
 
 ## 206.3 Notify users
 
@@ -209,9 +209,9 @@ sudo systemctl reboot
 
 | Line | Command or configuration | What it does |
 |---:|---|---|
-| 1 | <code>echo "Maintenance starts at 22:00 UTC." \| sudo wall</code> | Writes the shown text; redirection may send it to a device or file. The pipe sends standard output from the command on the left to standard input of the command on the right. |
+| 1 | <code>echo "Maintenance starts at 22:00 UTC." &#124; sudo wall</code> | Writes the shown text; redirection may send it to a device or file. The pipe sends standard output from the command on the left to standard input of the command on the right. |
 | 2 | <code>sudo shutdown -r +30 "Kernel maintenance; save your work"</code> | sudo requests administrator privileges for this operation. Schedules a controlled shutdown or reboot and can notify users. |
-| 3 | <code>sudo systemctl reboot</code> | sudo requests administrator privileges for this operation. Inspects or changes systemd units, targets, enablement, or system state. |
+| 3 | <code>sudo systemctl reboot</code> | Reboots the machine through systemd, interrupting work and sessions. This is a real action, not a read-only maintenance notification. |
 
 A notice should state affected service, start, duration, user action, contact, and completion. Do not expose sensitive system details in a public banner.
 

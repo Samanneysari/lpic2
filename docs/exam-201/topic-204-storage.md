@@ -144,7 +144,7 @@ systemctl status iscsid
 | 1 | <code>sudo iscsiadm -m discovery -t sendtargets -p storage.realsam.ir</code> | sudo requests administrator privileges for this operation. Discovers and manages iSCSI targets, node records, and sessions. |
 | 2 | <code>sudo iscsiadm -m node</code> | sudo requests administrator privileges for this operation. Discovers and manages iSCSI targets, node records, and sessions. |
 | 3 | <code>sudo iscsiadm -m session</code> | sudo requests administrator privileges for this operation. Discovers and manages iSCSI targets, node records, and sessions. |
-| 4 | <code>systemctl status iscsid</code> | Inspects or changes systemd units, targets, enablement, or system state. |
+| 4 | <code>systemctl status iscsid</code> | Shows current unit state, recent log excerpts, and process details for iscsid; --no-pager, when present, disables interactive paging. An active unit does not prove a remote request succeeds. |
 
 iscsid.conf controls initiator behavior. scsi_id obtains identifiers. Multipath uses WWIDs to recognize paths to the same LUN.
 

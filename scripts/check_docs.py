@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import re
 import sys
+from html import unescape
 from pathlib import Path
 from urllib.parse import unquote
 
@@ -17,6 +18,7 @@ TEACHING_MARKDOWN = [
     if "docs/exam-201" in path.as_posix()
     or "docs/exam-202" in path.as_posix()
     or path.as_posix().endswith("appendices/web-stacks.md")
+    or path.name in {"foundations.md", "objective-workbook.md", "guided-services.md"}
 ]
 
 EXPECTED_OBJECTIVES = {
@@ -45,7 +47,9 @@ UNSAFE_PATTERNS = {
 
 LINK_RE = re.compile(r"\[[^\]]+\]\(([^)]+)\)")
 OBJECTIVE_RE = re.compile(r"(?<![\d.])(?:20[0-9]|21[0-2])\.[1-5](?![\d.])")
+OBJECTIVE_HEADING_RE = re.compile(r"^## ((?:20[0-9]|21[0-2])\.[1-5])\s", re.MULTILINE)
 EXPLANATION_ROW_RE = re.compile(r"^\| \d+ \|")
+EXPLANATION_CONTENT_RE = re.compile(r"^\| (\d+) \| <code>(.*?)</code> \| (.+) \|$")
 BACKTICK_FENCE = chr(96) * 3
 TILDE_FENCE = "~" * 3
 
@@ -102,6 +106,7 @@ def check_teaching_structure(path: Path, text: str, errors: list[str]) -> None:
     fence_token = ""
     code_start = 0
     nonempty_code_lines = 0
+    code_lines: list[str] = []
 
     for index, line in enumerate(lines):
         stripped = line.lstrip()
@@ -114,6 +119,7 @@ def check_teaching_structure(path: Path, text: str, errors: list[str]) -> None:
             fence_token = stripped[:3]
             code_start = index + 1
             nonempty_code_lines = 0
+            code_lines = []
             continue
         if not in_fence:
             continue
@@ -132,6 +138,7 @@ def check_teaching_structure(path: Path, text: str, errors: list[str]) -> None:
                 )
                 continue
             row_count = 0
+            explanation_rows: list[str] = []
             cursor += 1
             while cursor < len(lines) and row_count == 0:
                 if EXPLANATION_ROW_RE.match(lines[cursor]):
@@ -139,6 +146,7 @@ def check_teaching_structure(path: Path, text: str, errors: list[str]) -> None:
                 cursor += 1
             while cursor < len(lines) and EXPLANATION_ROW_RE.match(lines[cursor]):
                 row_count += 1
+                explanation_rows.append(lines[cursor])
                 cursor += 1
             if row_count != nonempty_code_lines:
                 errors.append(
@@ -146,9 +154,38 @@ def check_teaching_structure(path: Path, text: str, errors: list[str]) -> None:
                     f"{nonempty_code_lines} non-empty code lines but "
                     f"{row_count} explanation rows"
                 )
+            for position, (code, row) in enumerate(zip(code_lines, explanation_rows), 1):
+                match = EXPLANATION_CONTENT_RE.match(row)
+                if not match:
+                    errors.append(f"{relative(path)}:{code_start}: malformed explanation row {position}")
+                    continue
+                number, shown, _explanation = match.groups()
+                # Markdown tables need escaped pipes; HTML escaping must not
+                # conceal stale commands or a description moved to another line.
+                shown = unescape(shown.replace(r"\|", "|")).strip()
+                if shown != code.strip() or int(number) != position:
+                    errors.append(
+                        f"{relative(path)}:{code_start}: explanation row {position} "
+                        "does not match the exact non-empty code line and order"
+                    )
             continue
         if line.strip():
             nonempty_code_lines += 1
+            code_lines.append(line)
+
+
+def check_workbook(text: str, errors: list[str]) -> None:
+    """Require teaching cases per objective, not just IDs in a checklist."""
+    sections = re.split(r"^### ((?:20[0-9]|21[0-2])\.[1-5])[^\n]*\n", text, flags=re.MULTILINE)
+    found: list[str] = []
+    for index in range(1, len(sections), 2):
+        objective, body = sections[index:index + 2]
+        found.append(objective)
+        for marker in ("Purpose:", "1. ", "2. ", "3. ", "Check:"):
+            if not re.search(r"^" + re.escape(marker), body, flags=re.MULTILINE):
+                errors.append(f"docs/objective-workbook.md: {objective}: missing {marker}")
+    if set(found) != EXPECTED_OBJECTIVES or len(found) != len(EXPECTED_OBJECTIVES):
+        errors.append("Objective workbook must have exactly one section for each of the 41 objectives.")
 
 
 def main() -> int:
@@ -164,7 +201,14 @@ def main() -> int:
 
     for path in ACTIVE_MARKDOWN:
         text = path.read_text(encoding="utf-8")
-        found_objectives.update(OBJECTIVE_RE.findall(text))
+        # Only actual primary-topic headings count toward syllabus coverage.
+        # A mention in OBJECTIVES.md, a quiz, or a supplement cannot mask a
+        # missing chapter section.
+        if re.fullmatch(r"docs/exam-20[12]/topic-\d{3}-[^/]+\.md", relative(path)):
+            headings = OBJECTIVE_HEADING_RE.findall(text)
+            if len(headings) != len(set(headings)):
+                errors.append(f"{relative(path)}: duplicate primary objective heading")
+            found_objectives.update(headings)
         check_links(path, text, errors)
 
         for line_number, line in enumerate(text.splitlines(), 1):
@@ -179,10 +223,16 @@ def main() -> int:
     for path in TEACHING_MARKDOWN:
         check_teaching_structure(path, path.read_text(encoding="utf-8"), errors)
 
+    workbook = ROOT / "docs/objective-workbook.md"
+    if workbook.exists():
+        check_workbook(workbook.read_text(encoding="utf-8"), errors)
+    else:
+        errors.append("Missing objective learning workbook.")
+
     missing = sorted(EXPECTED_OBJECTIVES - found_objectives)
     unknown = sorted(found_objectives - EXPECTED_OBJECTIVES)
     if missing:
-        errors.append("Missing objective references: " + ", ".join(missing))
+        errors.append("Missing primary objective headings: " + ", ".join(missing))
     if unknown:
         errors.append("Unknown objective references: " + ", ".join(unknown))
 

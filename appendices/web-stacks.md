@@ -43,8 +43,8 @@ A complete backup includes both files and the database. Test restoration into a 
 ~~~bash
 sudo install -d -o root -g root -m 0755 /srv/www/realsam.ir
 sudo install -d -o www-data -g www-data -m 0750 /srv/www/realsam.ir/uploads
-sudo find /srv/www/realsam.ir -type d -exec chmod 0755 {} +
-sudo find /srv/www/realsam.ir -type f -exec chmod 0644 {} +
+sudo install -o root -g www-data -m 0640 ./wp-config.php /srv/www/realsam.ir/wp-config.php
+stat -c '%U %G %a %n' /srv/www/realsam.ir/wp-config.php /srv/www/realsam.ir/uploads
 ~~~
 
 <!-- LINE-BY-LINE 1 -->
@@ -54,10 +54,10 @@ sudo find /srv/www/realsam.ir -type f -exec chmod 0644 {} +
 |---:|---|---|
 | 1 | <code>sudo install -d -o root -g root -m 0755 /srv/www/realsam.ir</code> | sudo requests administrator privileges for this operation. Creates a file or directory with explicit owner, group, and permission mode. |
 | 2 | <code>sudo install -d -o www-data -g www-data -m 0750 /srv/www/realsam.ir/uploads</code> | sudo requests administrator privileges for this operation. Creates a file or directory with explicit owner, group, and permission mode. |
-| 3 | <code>sudo find /srv/www/realsam.ir -type d -exec chmod 0755 {} +</code> | sudo requests administrator privileges for this operation. Selects matching files or directories and runs the requested safe action on them. |
-| 4 | <code>sudo find /srv/www/realsam.ir -type f -exec chmod 0644 {} +</code> | sudo requests administrator privileges for this operation. Selects matching files or directories and runs the requested safe action on them. |
+| 3 | <code>sudo install -o root -g www-data -m 0640 ./wp-config.php /srv/www/realsam.ir/wp-config.php</code> | Copies an already prepared local configuration into the dedicated lab site, owned by root and readable by the PHP service group only. It overwrites the destination, so back up an existing config first. Never make credential files world-readable with blanket permission changes. |
+| 4 | <code>stat -c '%U %G %a %n' /srv/www/realsam.ir/wp-config.php /srv/www/realsam.ir/uploads</code> | Prints owner, group, octal permissions, and name for the two sensitive paths. Expect root/www-data/640 for the config and www-data/www-data/750 for uploads. |
 
-On RHEL-family systems the web account is commonly apache or nginx. Do not run recursive chmod against all of /var/www.
+On RHEL-family systems the PHP service account/group is commonly apache or a dedicated pool identity; adapt www-data after inspecting the pool. Run the copy only after creating a real config with a unique lab secret. Do not recursively normalize an existing site: that can expose secrets and undo deliberately restricted upload permissions. Deny script execution in uploads and use a deployment process for root-owned application code.
 
 ## Dedicated database
 
@@ -144,5 +144,5 @@ sudo journalctl -p warning..alert --since today
 |---:|---|---|
 | 1 | <code>curl -I https://www.realsam.ir</code> | Makes an HTTP request; -I requests response headers without downloading the body. |
 | 2 | <code>sudo ss -lntp</code> | sudo requests administrator privileges for this operation. Displays listening or connected sockets and summary counters. |
-| 3 | <code>sudo systemctl --no-pager status nginx php-fpm mariadb</code> | sudo requests administrator privileges for this operation. Inspects or changes systemd units, targets, enablement, or system state. |
+| 3 | <code>sudo systemctl --no-pager status nginx php-fpm mariadb</code> | Shows current unit state, recent log excerpts, and process details for nginx php-fpm mariadb; --no-pager, when present, disables interactive paging. An active unit does not prove a remote request succeeds. |
 | 4 | <code>sudo journalctl -p warning..alert --since today</code> | sudo requests administrator privileges for this operation. Reads structured systemd journal records with the shown unit or time filter. |

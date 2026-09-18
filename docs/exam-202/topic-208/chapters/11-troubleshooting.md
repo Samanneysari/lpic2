@@ -61,11 +61,11 @@ Capture exact error, address, negotiated protocol, certificate subject/SAN, stat
 | TCP reset | reject/no listener/process crash |
 | TLS alert | SNI, certificate, protocol, trust, clock |
 | wrong site | DNS/address, SNI, Host, default virtual host |
-| 403 | authz, filesystem, ACL, SELinux, WAF/application |
-| 404 | responding layer, root/alias/path rewrite/application route |
-| 502 | proxy-to-upstream connection/protocol/response |
-| 503 | deliberate unavailable/no healthy capacity/readiness |
-| 504 | upstream exceeded proxy deadline |
+| 1 | authz, filesystem, ACL, SELinux, WAF/application |
+| 2 | responding layer, root/alias/path rewrite/application route |
+| 3 | proxy-to-upstream connection/protocol/response |
+| 4 | deliberate unavailable/no healthy capacity/readiness |
+| 5 | upstream exceeded proxy deadline |
 
 These are directions, not absolute proofs.
 

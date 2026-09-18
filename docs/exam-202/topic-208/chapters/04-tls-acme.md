@@ -36,7 +36,7 @@ Inspect a file:
 ```bash
 openssl x509 -in fullchain.pem -noout \
   -subject -issuer -serial -dates -fingerprint -sha256 \
-  -ext subjectAltName -ext keyUsage -ext extendedKeyUsage
+  -ext subjectAltName,keyUsage,extendedKeyUsage
 ```
 
 <!-- LINE-BY-LINE AUTO-04_TLS_ACME-01 -->
@@ -44,9 +44,9 @@ openssl x509 -in fullchain.pem -noout \
 
 | Line | Command or configuration | What it does |
 |---:|---|---|
-| 1 | <code>openssl x509 -in fullchain.pem -noout \</code> | Uses OpenSSL to create or inspect keys, CSRs, certificates, or a TLS connection. |
-| 2 | <code>-subject -issuer -serial -dates -fingerprint -sha256 \</code> | Adds the shown option or argument to the continued command; the trailing backslash continues it when present. |
-| 3 | <code>-ext subjectAltName -ext keyUsage -ext extendedKeyUsage</code> | Adds the shown option or argument to the continued command; the trailing backslash continues it when present. |
+| 1 | <code>openssl x509 -in fullchain.pem -noout \</code> | Parses the first certificate in this PEM file with x509; -noout suppresses reprinting its encoded contents. The backslash continues the inspection command. |
+| 2 | <code>-subject -issuer -serial -dates -fingerprint -sha256 \</code> | Requests subject, issuer, serial, validity dates, and a SHA-256 certificate fingerprint. These describe the leaf; they do not validate a complete trust chain. |
+| 3 | <code>-ext subjectAltName,keyUsage,extendedKeyUsage</code> | Requests three named extensions through a single comma-separated list: DNS identities, permitted key operations, and application-role usages. |
 
 Modern hostname validation uses Subject Alternative Name. A matching Common Name is not a safe replacement for missing SAN under modern rules.
 
@@ -65,11 +65,11 @@ openssl x509 -in cert.pem -pubkey -noout |
 
 | Line | Command or configuration | What it does |
 |---:|---|---|
-| 1 | <code>openssl pkey -in privkey.pem -pubout -outform DER &#124;</code> | Uses OpenSSL to create or inspect keys, CSRs, certificates, or a TLS connection. |
-| 2 | <code>openssl sha256</code> | Uses OpenSSL to create or inspect keys, CSRs, certificates, or a TLS connection. |
-| 3 | <code>openssl x509 -in cert.pem -pubkey -noout &#124;</code> | Uses OpenSSL to create or inspect keys, CSRs, certificates, or a TLS connection. |
-| 4 | <code>openssl pkey -pubin -outform DER &#124;</code> | Uses OpenSSL to create or inspect keys, CSRs, certificates, or a TLS connection. |
-| 5 | <code>openssl sha256</code> | Uses OpenSSL to create or inspect keys, CSRs, certificates, or a TLS connection. |
+| 1 | <code>openssl pkey -in privkey.pem -pubout -outform DER &#124;</code> | Reads the protected private key but emits only its public key (-pubout) in binary DER format; the pipe feeds that public material into the next digest command. |
+| 2 | <code>openssl sha256</code> | Computes the SHA-256 digest of its standard input; compare the two public-key hashes, not hashes of differently encoded whole certificates. |
+| 3 | <code>openssl x509 -in cert.pem -pubkey -noout &#124;</code> | Parses the certificate, emits its public key (-pubkey), suppresses the full certificate (-noout), and pipes the public key onward. |
+| 4 | <code>openssl pkey -pubin -outform DER &#124;</code> | Reads a public key (-pubin) from the previous pipeline stage, normalizes it to DER, and pipes it into the digest step; no private key is involved. |
+| 5 | <code>openssl sha256</code> | Computes the SHA-256 digest of its standard input; compare the two public-key hashes, not hashes of differently encoded whole certificates. |
 
 The hashes should match. Running the private-key command requires authorized access; protect terminal output and key permissions.
 
@@ -87,10 +87,10 @@ openssl s_client -connect 192.0.2.10:443 \
 
 | Line | Command or configuration | What it does |
 |---:|---|---|
-| 1 | <code>openssl s_client -connect 192.0.2.10:443 \</code> | Uses OpenSSL to create or inspect keys, CSRs, certificates, or a TLS connection. |
-| 2 | <code>-servername app.realsam.ir \</code> | Adds the shown option or argument to the continued command; the trailing backslash continues it when present. |
-| 3 | <code>-verify_hostname app.realsam.ir \</code> | Adds the shown option or argument to the continued command; the trailing backslash continues it when present. |
-| 4 | <code>-verify_return_error &lt;/dev/null</code> | Adds the shown option or argument to the continued command; the trailing backslash continues it when present. |
+| 1 | <code>openssl s_client -connect 192.0.2.10:443 \</code> | Starts a TLS diagnostic client with the shown endpoint. This command alone is not a strict identity-validation gate: add -verify_hostname with the expected name and -verify_return_error, plus the trusted lab CA where needed. |
+| 2 | <code>-servername app.realsam.ir \</code> | Sends the intended service name as SNI so the endpoint selects the appropriate TLS virtual host. SNI selection alone does not verify that name. |
+| 3 | <code>-verify_hostname app.realsam.ir \</code> | Requires the presented certificate to be valid for the expected hostname; this is separate from connecting to an IP or sending SNI. |
+| 4 | <code>-verify_return_error &lt;/dev/null</code> | Makes certificate-verification failures fatal rather than diagnostic-only; /dev/null provides immediate input EOF so the test is not interactive. |
 
 - Connect to the selected address while sending intended SNI.
 - Verify the DNS hostname independently of where DNS points.
@@ -110,8 +110,8 @@ curl --fail --show-error --silent \
 | Line | Command or configuration | What it does |
 |---:|---|---|
 | 1 | <code>curl --fail --show-error --silent \</code> | Makes a bounded HTTP request with the shown name-resolution, header, output, or failure options. |
-| 2 | <code>--resolve app.realsam.ir:443:192.0.2.10 \</code> | Adds the shown option or argument to the continued command; the trailing backslash continues it when present. |
-| 3 | <code>https://app.realsam.ir/health</code> | Executes or defines this step as part of the surrounding example; its effect is bounded by the current context. |
+| 2 | <code>--resolve app.realsam.ir:443:192.0.2.10 \</code> | Overrides DNS only for this host/port, connecting to the documentation lab address while preserving app.realsam.ir for Host, SNI, and certificate checks. |
+| 3 | <code>https://app.realsam.ir/health</code> | Supplies the health-check HTTPS URL to the command continued from preceding lines; it is not a standalone shell command. |
 
 Never use `-k`/`--insecure` as a production fix; it disables identity validation for that test.
 

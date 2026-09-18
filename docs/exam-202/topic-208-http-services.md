@@ -79,11 +79,11 @@ sudo systemctl reload httpd
 
 | Line | Command or configuration | What it does |
 |---:|---|---|
-| 1 | <code>sudo apachectl configtest</code> | sudo requests administrator privileges for this operation. Validates or controls Apache using its generic command name. |
-| 2 | <code>sudo apache2ctl -S</code> | sudo requests administrator privileges for this operation. Validates or controls Apache on Debian-family systems. |
+| 1 | <code>sudo apachectl configtest</code> | Parses Apache configuration and reports syntax errors before reload. Syntax OK does not prove certificates, filesystem access, or upstream application behavior at runtime. |
+| 2 | <code>sudo apache2ctl -S</code> | Parses Apache configuration and displays listener/virtual-host/default selection with source locations; verify the intended hostname maps to the right host. |
 | 3 | <code>sudo httpd -S</code> | sudo requests administrator privileges for this operation. Runs or inspects Apache on RHEL-family systems. |
-| 4 | <code>sudo systemctl reload apache2</code> | sudo requests administrator privileges for this operation. Inspects or changes systemd units, targets, enablement, or system state. |
-| 5 | <code>sudo systemctl reload httpd</code> | sudo requests administrator privileges for this operation. Inspects or changes systemd units, targets, enablement, or system state. |
+| 4 | <code>sudo systemctl reload apache2</code> | Asks apache2 to reread its application configuration using its supported reload operation. Run its native validator first; reload is not daemon-reload and is unsupported by some units. Check the actual client response afterward. |
+| 5 | <code>sudo systemctl reload httpd</code> | Asks httpd to reread its application configuration using its supported reload operation. Run its native validator first; reload is not daemon-reload and is unsupported by some units. Check the actual client response afterward. |
 
 Important configuration includes httpd.conf, included conf files, modules, virtual hosts, access logs, and error logs.
 
@@ -113,19 +113,19 @@ Important configuration includes httpd.conf, included conf files, modules, virtu
 
 | Line | Command or configuration | What it does |
 |---:|---|---|
-| 1 | <code><VirtualHost *:80></code> | Opens the Apache configuration section named between angle brackets. |
+| 1 | <code>&lt;VirtualHost *:80&gt;</code> | Opens the Apache configuration section named between angle brackets. |
 | 2 | <code>ServerName www.realsam.ir</code> | Sets the primary hostname matched by this Apache virtual host. |
 | 3 | <code>ServerAlias realsam.ir</code> | Adds alternate hostnames for the same Apache virtual host. |
 | 4 | <code>DocumentRoot /srv/www/realsam.ir</code> | Sets the directory from which this virtual host serves files. |
-| 6 | <code>ErrorLog  /var/log/httpd/realsam-error.log</code> | Selects the error-log file for this virtual host. |
-| 7 | <code>CustomLog /var/log/httpd/realsam-access.log combined</code> | Selects the access-log file and format. |
-| 9 | <code><Directory "/srv/www/realsam.ir"></code> | Opens the Apache configuration section named between angle brackets. |
-| 10 | <code>Options -Indexes +FollowSymLinks</code> | Enables or disables the listed Apache directory features. |
-| 11 | <code>AllowOverride None</code> | Controls which directives an .htaccess file may override. |
-| 12 | <code>Require all granted</code> | Defines the Apache authorization requirement. |
-| 13 | <code></Directory></code> | Closes the Apache configuration section opened above. |
-| 15 | <code>Redirect permanent /old https://www.realsam.ir/new</code> | Returns the selected HTTP redirect to the new URL. |
-| 16 | <code></VirtualHost></code> | Closes the Apache configuration section opened above. |
+| 5 | <code>ErrorLog  /var/log/httpd/realsam-error.log</code> | Selects the error-log file for this virtual host. |
+| 6 | <code>CustomLog /var/log/httpd/realsam-access.log combined</code> | Selects the access-log file and format. |
+| 7 | <code>&lt;Directory "/srv/www/realsam.ir"&gt;</code> | Opens the Apache configuration section named between angle brackets. |
+| 8 | <code>Options -Indexes +FollowSymLinks</code> | Enables or disables the listed Apache directory features. |
+| 9 | <code>AllowOverride None</code> | Controls which directives an .htaccess file may override. |
+| 10 | <code>Require all granted</code> | Defines the Apache authorization requirement. |
+| 11 | <code>&lt;/Directory&gt;</code> | Closes the Apache configuration section opened above. |
+| 12 | <code>Redirect permanent /old https://www.realsam.ir/new</code> | Returns the selected HTTP redirect to the new URL. |
+| 13 | <code>&lt;/VirtualHost&gt;</code> | Closes the Apache configuration section opened above. |
 
 Use the distribution log directory. A dedicated-IP virtual host places a specific address in the VirtualHost argument.
 
@@ -162,12 +162,12 @@ Use -c only for the first creation.
 
 | Line | Command or configuration | What it does |
 |---:|---|---|
-| 1 | <code><Directory "/srv/www/realsam.ir/private"></code> | Opens the Apache configuration section named between angle brackets. |
+| 1 | <code>&lt;Directory "/srv/www/realsam.ir/private"&gt;</code> | Opens the Apache configuration section named between angle brackets. |
 | 2 | <code>AuthType Basic</code> | Selects the Apache authentication mechanism. |
 | 3 | <code>AuthName "Realsam private area"</code> | Sets the authentication realm text shown to a user. |
 | 4 | <code>AuthUserFile /etc/httpd/auth/realsam-users</code> | Points to the protected password database. |
 | 5 | <code>Require valid-user</code> | Defines the Apache authorization requirement. |
-| 6 | <code></Directory></code> | Closes the Apache configuration section opened above. |
+| 6 | <code>&lt;/Directory&gt;</code> | Closes the Apache configuration section opened above. |
 
 Basic authentication must be protected by HTTPS. Know AuthGroupFile, mod_auth_basic, mod_authz_host, and mod_access_compat.
 
@@ -219,12 +219,12 @@ sudo chmod 0600 /etc/pki/tls/private/realsam.ir.key
 
 | Line | Command or configuration | What it does |
 |---:|---|---|
-| 1 | <code>sudo openssl req -new -newkey rsa:3072 -nodes \</code> | sudo requests administrator privileges for this operation. Creates or inspects keys, CSRs, certificates, and TLS sessions as selected by its subcommand. The final backslash continues this logical command on the next physical line. |
-| 2 | <code>-keyout /etc/pki/tls/private/realsam.ir.key \</code> | This physical line adds the shown option or argument to the command started on the previous line. The final backslash continues the same command on the next line. |
-| 3 | <code>-out /root/realsam.ir.csr \</code> | This physical line adds the shown option or argument to the command started on the previous line. The final backslash continues the same command on the next line. |
-| 4 | <code>-subj "/CN=www.realsam.ir" \</code> | This physical line adds the shown option or argument to the command started on the previous line. The final backslash continues the same command on the next line. |
-| 5 | <code>-addext "subjectAltName=DNS:www.realsam.ir,DNS:realsam.ir"</code> | This physical line adds the shown option or argument to the command started on the previous line. |
-| 7 | <code>sudo chmod 0600 /etc/pki/tls/private/realsam.ir.key</code> | sudo requests administrator privileges for this operation. Changes permission bits; verify the exact path before recursive use. |
+| 1 | <code>sudo openssl req -new -newkey rsa:3072 -nodes \</code> | Starts an OpenSSL CSR operation (-new), generating a 3072-bit RSA private key (-newkey rsa:3072). -nodes leaves the key unencrypted for service use; protect the resulting key and never commit it. The trailing backslash continues options. |
+| 2 | <code>-keyout /etc/pki/tls/private/realsam.ir.key \</code> | Writes the newly generated private key to /etc/pki/tls/private/realsam.ir.key. The parent directory must exist; protect access and do not overwrite an existing deployed key without a rollback copy. |
+| 3 | <code>-out /root/realsam.ir.csr \</code> | Writes the certificate signing request (public request material, not an issued certificate) to /root/realsam.ir.csr; confirm the parent directory and intended output name. |
+| 4 | <code>-subj "/CN=www.realsam.ir" \</code> | Sets the subject Common Name without an interactive subject prompt. Modern service-name validation still needs the SAN extension supplied next. |
+| 5 | <code>-addext "subjectAltName=DNS:www.realsam.ir,DNS:realsam.ir"</code> | Adds DNS Subject Alternative Names for www.realsam.ir and realsam.ir. A CSR requests them; the issuing CA must include the authorized names in the final certificate. |
+| 6 | <code>sudo chmod 0600 /etc/pki/tls/private/realsam.ir.key</code> | sudo requests administrator privileges for this operation. Changes permission bits; verify the exact path before recursive use. |
 
 For a test certificate:
 
@@ -241,11 +241,11 @@ sudo openssl req -x509 -newkey rsa:3072 -nodes -days 30 \
 
 | Line | Command or configuration | What it does |
 |---:|---|---|
-| 1 | <code>sudo openssl req -x509 -newkey rsa:3072 -nodes -days 30 \</code> | sudo requests administrator privileges for this operation. Creates or inspects keys, CSRs, certificates, and TLS sessions as selected by its subcommand. The final backslash continues this logical command on the next physical line. |
-| 2 | <code>-keyout /etc/pki/tls/private/realsam-test.key \</code> | This physical line adds the shown option or argument to the command started on the previous line. The final backslash continues the same command on the next line. |
-| 3 | <code>-out /etc/pki/tls/certs/realsam-test.crt \</code> | This physical line adds the shown option or argument to the command started on the previous line. The final backslash continues the same command on the next line. |
-| 4 | <code>-subj "/CN=www.realsam.ir" \</code> | This physical line adds the shown option or argument to the command started on the previous line. The final backslash continues the same command on the next line. |
-| 5 | <code>-addext "subjectAltName=DNS:www.realsam.ir,DNS:realsam.ir"</code> | This physical line adds the shown option or argument to the command started on the previous line. |
+| 1 | <code>sudo openssl req -x509 -newkey rsa:3072 -nodes -days 30 \</code> | Generates a self-signed certificate (-x509) and 3072-bit RSA key, valid thirty days (-days 30). -nodes leaves the key unencrypted; SAN and trusted client configuration must be supplied deliberately. The backslash continues options. |
+| 2 | <code>-keyout /etc/pki/tls/private/realsam-test.key \</code> | Writes the newly generated private key to /etc/pki/tls/private/realsam-test.key. The parent directory must exist; protect access and do not overwrite an existing deployed key without a rollback copy. |
+| 3 | <code>-out /etc/pki/tls/certs/realsam-test.crt \</code> | Writes the generated certificate to /etc/pki/tls/certs/realsam-test.crt; confirm the parent directory and intended output name. |
+| 4 | <code>-subj "/CN=www.realsam.ir" \</code> | Sets the subject Common Name without an interactive subject prompt. Modern service-name validation still needs the SAN extension supplied next. |
+| 5 | <code>-addext "subjectAltName=DNS:www.realsam.ir,DNS:realsam.ir"</code> | Adds DNS Subject Alternative Names for www.realsam.ir and realsam.ir. A CSR requests them; the issuing CA must include the authorized names in the final certificate. |
 
 HTTPS virtual host:
 
@@ -271,18 +271,18 @@ HTTPS virtual host:
 
 | Line | Command or configuration | What it does |
 |---:|---|---|
-| 1 | <code><VirtualHost *:443></code> | Opens the Apache configuration section named between angle brackets. |
+| 1 | <code>&lt;VirtualHost *:443&gt;</code> | Opens the Apache configuration section named between angle brackets. |
 | 2 | <code>ServerName www.realsam.ir</code> | Sets the primary hostname matched by this Apache virtual host. |
 | 3 | <code>ServerAlias realsam.ir</code> | Adds alternate hostnames for the same Apache virtual host. |
 | 4 | <code>DocumentRoot /srv/www/realsam.ir</code> | Sets the directory from which this virtual host serves files. |
-| 6 | <code>SSLEngine on</code> | Enables TLS for this Apache virtual host. |
-| 7 | <code>SSLCertificateFile /etc/pki/tls/certs/realsam-fullchain.pem</code> | Points to the server certificate plus required intermediate certificates. |
-| 8 | <code>SSLCertificateKeyFile /etc/pki/tls/private/realsam.ir.key</code> | Points to the server private key, which must be tightly protected. |
-| 10 | <code>SSLProtocol -all +TLSv1.2 +TLSv1.3</code> | Allows only the listed TLS protocol versions. |
-| 11 | <code>ServerTokens Prod</code> | Limits server-version information in response headers. |
-| 12 | <code>ServerSignature Off</code> | Disables detailed server signatures on generated pages. |
-| 13 | <code>TraceEnable Off</code> | Disables the HTTP TRACE method. |
-| 14 | <code></VirtualHost></code> | Closes the Apache configuration section opened above. |
+| 5 | <code>SSLEngine on</code> | Enables TLS for this Apache virtual host. |
+| 6 | <code>SSLCertificateFile /etc/pki/tls/certs/realsam-fullchain.pem</code> | Points to the server certificate plus required intermediate certificates. |
+| 7 | <code>SSLCertificateKeyFile /etc/pki/tls/private/realsam.ir.key</code> | Points to the server private key, which must be tightly protected. |
+| 8 | <code>SSLProtocol -all +TLSv1.2 +TLSv1.3</code> | Allows only the listed TLS protocol versions. |
+| 9 | <code>ServerTokens Prod</code> | Limits server-version information in response headers. |
+| 10 | <code>ServerSignature Off</code> | Disables detailed server signatures on generated pages. |
+| 11 | <code>TraceEnable Off</code> | Disables the HTTP TRACE method. |
+| 12 | <code>&lt;/VirtualHost&gt;</code> | Closes the Apache configuration section opened above. |
 
 SSLCertificateFile should contain the server certificate followed by required intermediate certificates on current Apache 2.4. SSLCertificateChainFile is obsolete on current Apache.
 
@@ -301,8 +301,8 @@ curl -I https://www.realsam.ir
 
 | Line | Command or configuration | What it does |
 |---:|---|---|
-| 1 | <code>sudo apachectl configtest</code> | sudo requests administrator privileges for this operation. Validates or controls Apache using its generic command name. |
-| 2 | <code>openssl s_client -connect www.realsam.ir:443 -servername www.realsam.ir -showcerts</code> | Creates or inspects keys, CSRs, certificates, and TLS sessions as selected by its subcommand. |
+| 1 | <code>sudo apachectl configtest</code> | Parses Apache configuration and reports syntax errors before reload. Syntax OK does not prove certificates, filesystem access, or upstream application behavior at runtime. |
+| 2 | <code>openssl s_client -connect www.realsam.ir:443 -servername www.realsam.ir -showcerts</code> | Starts a TLS diagnostic client with the shown endpoint, explicitly sending SNI, and prints the server-supplied certificate chain. This command alone is not a strict identity-validation gate: add -verify_hostname with the expected name and -verify_return_error, plus the trusted lab CA where needed. |
 | 3 | <code>curl -I https://www.realsam.ir</code> | Makes an HTTP request; -I requests response headers without downloading the body. |
 
 If Certbot is used, test automatic renewal with its supported dry-run command and confirm the systemd timer.
@@ -338,15 +338,15 @@ access_log stdio:/var/log/squid/access.log
 | 2 | <code>acl SSL_ports port 443</code> | Creates a named Squid ACL that matches the shown source network, port, method, or authenticated user state. |
 | 3 | <code>acl Safe_ports port 80 443 1024-65535</code> | Creates a named Squid ACL that matches the shown source network, port, method, or authenticated user state. |
 | 4 | <code>acl CONNECT method CONNECT</code> | Creates a named Squid ACL that matches the shown source network, port, method, or authenticated user state. |
-| 6 | <code>http_access deny !Safe_ports</code> | Applies this Squid allow or deny rule in top-to-bottom order. |
-| 7 | <code>http_access deny CONNECT !SSL_ports</code> | Applies this Squid allow or deny rule in top-to-bottom order. |
-| 8 | <code>http_access allow localhost</code> | Applies this Squid allow or deny rule in top-to-bottom order. |
-| 9 | <code>http_access allow realsam_lan</code> | Applies this Squid allow or deny rule in top-to-bottom order. |
-| 10 | <code>http_access deny all</code> | Applies this Squid allow or deny rule in top-to-bottom order. |
-| 12 | <code>http_port 3128</code> | Sets the port on which Squid accepts client proxy requests. |
-| 13 | <code>cache_mem 128 MB</code> | Sets an approximate memory target for selected cached objects. |
-| 14 | <code>maximum_object_size 64 MB</code> | Limits the largest object stored in the cache. |
-| 15 | <code>access_log stdio:/var/log/squid/access.log</code> | Selects the service access-log destination. |
+| 5 | <code>http_access deny !Safe_ports</code> | Applies this Squid allow or deny rule in top-to-bottom order. |
+| 6 | <code>http_access deny CONNECT !SSL_ports</code> | Applies this Squid allow or deny rule in top-to-bottom order. |
+| 7 | <code>http_access allow localhost</code> | Applies this Squid allow or deny rule in top-to-bottom order. |
+| 8 | <code>http_access allow realsam_lan</code> | Applies this Squid allow or deny rule in top-to-bottom order. |
+| 9 | <code>http_access deny all</code> | Applies this Squid allow or deny rule in top-to-bottom order. |
+| 10 | <code>http_port 3128</code> | Sets the port on which Squid accepts client proxy requests. |
+| 11 | <code>cache_mem 128 MB</code> | Sets an approximate memory target for selected cached objects. |
+| 12 | <code>maximum_object_size 64 MB</code> | Limits the largest object stored in the cache. |
+| 13 | <code>access_log stdio:/var/log/squid/access.log</code> | Selects the service access-log destination. |
 
 Validate before reload:
 
@@ -362,7 +362,7 @@ tail -f /var/log/squid/access.log
 | Line | Command or configuration | What it does |
 |---:|---|---|
 | 1 | <code>sudo squid -k parse</code> | sudo requests administrator privileges for this operation. Runs Squid or parses and controls its configuration. |
-| 2 | <code>sudo systemctl reload squid</code> | sudo requests administrator privileges for this operation. Inspects or changes systemd units, targets, enablement, or system state. |
+| 2 | <code>sudo systemctl reload squid</code> | Asks squid to reread its application configuration using its supported reload operation. Run its native validator first; reload is not daemon-reload and is unsupported by some units. Check the actual client response afterward. |
 | 3 | <code>tail -f /var/log/squid/access.log</code> | Shows the end of a file; follow mode continues displaying new log entries. |
 
 The objectives require awareness of client authentication. A basic NCSA example uses an auth helper and an ACL, but password transport must be protected by the network design:
@@ -418,12 +418,12 @@ server {
 | 4 | <code>server_name www.realsam.ir realsam.ir;</code> | Lists the hostnames matched by this Nginx server block. |
 | 5 | <code>root /srv/www/realsam.ir;</code> | Sets the filesystem root used to resolve request paths. |
 | 6 | <code>index index.html;</code> | Lists default files for a directory request. |
-| 8 | <code>access_log /var/log/nginx/realsam-access.log;</code> | Selects the service access-log destination. |
-| 9 | <code>error_log  /var/log/nginx/realsam-error.log;</code> | Selects the Nginx error-log destination. |
-| 11 | <code>location / {</code> | Opens an Nginx location block for requests matching the shown path. |
-| 12 | <code>try_files $uri $uri/ =404;</code> | Tests candidate paths in order and returns the final result if none exists. |
-| 13 | <code>}</code> | Closes the configuration or multi-line value opened above. |
-| 14 | <code>}</code> | Closes the configuration or multi-line value opened above. |
+| 7 | <code>access_log /var/log/nginx/realsam-access.log;</code> | Selects the service access-log destination. |
+| 8 | <code>error_log  /var/log/nginx/realsam-error.log;</code> | Selects the Nginx error-log destination. |
+| 9 | <code>location / {</code> | Opens an Nginx location block for requests matching the shown path. |
+| 10 | <code>try_files $uri $uri/ =404;</code> | Tests candidate paths in order and returns the final result if none exists. |
+| 11 | <code>}</code> | Closes the configuration or multi-line value opened above. |
+| 12 | <code>}</code> | Closes the configuration or multi-line value opened above. |
 
 server_name with an underscore is not itself a catch-all. The default_server parameter on listen chooses the default server.
 
@@ -437,8 +437,8 @@ sudo systemctl reload nginx
 
 | Line | Command or configuration | What it does |
 |---:|---|---|
-| 1 | <code>sudo nginx -t</code> | sudo requests administrator privileges for this operation. Runs Nginx or validates its complete configuration with -t. |
-| 2 | <code>sudo systemctl reload nginx</code> | sudo requests administrator privileges for this operation. Inspects or changes systemd units, targets, enablement, or system state. |
+| 1 | <code>sudo nginx -t</code> | Parses Nginx configuration and checks referenced files can be opened, without reloading the running service. Fix errors before reload. |
+| 2 | <code>sudo systemctl reload nginx</code> | Asks nginx to reread its application configuration using its supported reload operation. Run its native validator first; reload is not daemon-reload and is unsupported by some units. Check the actual client response afterward. |
 
 ### Reverse proxy
 
@@ -457,6 +457,7 @@ server {
     location / {
         proxy_pass http://realsam_backend;
         proxy_http_version 1.1;
+        proxy_set_header Connection "";
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
@@ -479,21 +480,22 @@ server {
 | 4 | <code>server 10.20.0.22:8080 max_fails=3 fail_timeout=30s;</code> | Adds this backend address and port, and marks it unavailable temporarily after the configured passive failures. |
 | 5 | <code>keepalive 16;</code> | Keeps the shown number of idle upstream connections available per worker. |
 | 6 | <code>}</code> | Closes the configuration or multi-line value opened above. |
-| 8 | <code>server {</code> | Opens an Nginx virtual-server block. |
-| 9 | <code>listen 80;</code> | Makes Nginx accept connections on the shown address and port; default_server marks the fallback virtual host. |
-| 10 | <code>server_name app.realsam.ir;</code> | Lists the hostnames matched by this Nginx server block. |
-| 12 | <code>location / {</code> | Opens an Nginx location block for requests matching the shown path. |
-| 13 | <code>proxy_pass http://realsam_backend;</code> | Forwards the request to the selected backend. |
-| 14 | <code>proxy_http_version 1.1;</code> | Uses the selected HTTP version for the backend connection. |
-| 15 | <code>proxy_set_header Host $host;</code> | Sets or replaces one header sent to the backend. |
-| 16 | <code>proxy_set_header X-Real-IP $remote_addr;</code> | Sets or replaces one header sent to the backend. |
-| 17 | <code>proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;</code> | Sets or replaces one header sent to the backend. |
-| 18 | <code>proxy_set_header X-Forwarded-Proto $scheme;</code> | Sets or replaces one header sent to the backend. |
-| 19 | <code>proxy_set_header Connection "";</code> | Sets or replaces one header sent to the backend. |
-| 20 | <code>proxy_connect_timeout 5s;</code> | Limits time spent establishing a backend connection. |
-| 21 | <code>proxy_read_timeout 60s;</code> | Limits the wait between reads from the backend. |
+| 7 | <code>server {</code> | Opens an Nginx virtual-server block. |
+| 8 | <code>listen 80;</code> | Makes Nginx accept connections on the shown address and port; default_server marks the fallback virtual host. |
+| 9 | <code>server_name app.realsam.ir;</code> | Lists the hostnames matched by this Nginx server block. |
+| 10 | <code>location / {</code> | Opens an Nginx location block for requests matching the shown path. |
+| 11 | <code>proxy_pass http://realsam_backend;</code> | Forwards the request to the selected backend. |
+| 12 | <code>proxy_http_version 1.1;</code> | Uses the selected HTTP version for the backend connection. |
+| 13 | <code>proxy_set_header Connection "";</code> | Removes the default hop-by-hop Connection header on normal HTTP proxy requests so supported upstream keepalive can be reused. WebSocket upgrades need their separate explicit Upgrade/Connection policy instead. |
+| 14 | <code>proxy_set_header Host $host;</code> | Sets or replaces one header sent to the backend. |
+| 15 | <code>proxy_set_header X-Real-IP $remote_addr;</code> | Sets or replaces one header sent to the backend. |
+| 16 | <code>proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;</code> | Sets or replaces one header sent to the backend. |
+| 17 | <code>proxy_set_header X-Forwarded-Proto $scheme;</code> | Sets or replaces one header sent to the backend. |
+| 18 | <code>proxy_set_header Connection "";</code> | Sets or replaces one header sent to the backend. |
+| 19 | <code>proxy_connect_timeout 5s;</code> | Limits time spent establishing a backend connection. |
+| 20 | <code>proxy_read_timeout 60s;</code> | Limits the wait between reads from the backend. |
+| 21 | <code>}</code> | Closes the configuration or multi-line value opened above. |
 | 22 | <code>}</code> | Closes the configuration or multi-line value opened above. |
-| 23 | <code>}</code> | Closes the configuration or multi-line value opened above. |
 
 Open-source Nginx normally uses passive failure detection with max_fails and fail_timeout; do not describe it as active health checking unless an appropriate module or product provides that feature.
 

@@ -81,17 +81,17 @@ ip -6 route
 
 | Line | Command or configuration | What it does |
 |---:|---|---|
-| 1 | <code>sudo sysctl --system</code> | sudo requests administrator privileges for this operation. Reads or changes a live kernel parameter under /proc/sys. |
-| 2 | <code>ip route</code> | Inspects or changes interfaces, addresses, neighbors, routes, and virtual links in the running kernel. |
-| 3 | <code>ip -6 route</code> | Inspects or changes interfaces, addresses, neighbors, routes, and virtual links in the running kernel. |
+| 1 | <code>sudo sysctl --system</code> | Loads sysctl settings from system configuration directories/files in the tool's documented precedence. This changes all encountered keys, not just the forwarding key; review the full configuration first. |
+| 2 | <code>ip route</code> | Prints the main IPv4 route table by default. It does not display IPv6 routes; use ip -6 route separately. |
+| 3 | <code>ip -6 route</code> | Prints the IPv6 main route table explicitly; look for the intended prefixes and default next hop. |
 
 iptables example:
 
 ~~~bash
-sudo iptables -P FORWARD DROP
 sudo iptables -A FORWARD -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
 sudo iptables -A FORWARD -i lan0 -o wan0 -s 10.20.0.0/24 -j ACCEPT
 sudo iptables -t nat -A POSTROUTING -o wan0 -s 10.20.0.0/24 -j MASQUERADE
+sudo iptables -P FORWARD DROP
 ~~~
 
 <!-- LINE-BY-LINE 3 -->
@@ -99,10 +99,10 @@ sudo iptables -t nat -A POSTROUTING -o wan0 -s 10.20.0.0/24 -j MASQUERADE
 
 | Line | Command or configuration | What it does |
 |---:|---|---|
-| 1 | <code>sudo iptables -P FORWARD DROP</code> | sudo requests administrator privileges for this operation. Inspects or changes the legacy IPv4 netfilter rules. |
-| 2 | <code>sudo iptables -A FORWARD -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT</code> | sudo requests administrator privileges for this operation. Inspects or changes the legacy IPv4 netfilter rules. |
-| 3 | <code>sudo iptables -A FORWARD -i lan0 -o wan0 -s 10.20.0.0/24 -j ACCEPT</code> | sudo requests administrator privileges for this operation. Inspects or changes the legacy IPv4 netfilter rules. |
-| 4 | <code>sudo iptables -t nat -A POSTROUTING -o wan0 -s 10.20.0.0/24 -j MASQUERADE</code> | sudo requests administrator privileges for this operation. Inspects or changes the legacy IPv4 netfilter rules. |
+| 1 | <code>sudo iptables -A FORWARD -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT</code> | Appends an allow rule for packets belonging to existing connections or related traffic, including replies to permitted client connections. FORWARD handles traffic passing through this machine, not traffic addressed to the router itself. |
+| 2 | <code>sudo iptables -A FORWARD -i lan0 -o wan0 -s 10.20.0.0/24 -j ACCEPT</code> | Permits packets entering lan0, leaving wan0, and claiming a source in the lab LAN. Substitute verified interface names; this example trusts the lab LAN and is not a complete anti-spoofing policy. |
+| 3 | <code>sudo iptables -t nat -A POSTROUTING -o wan0 -s 10.20.0.0/24 -j MASQUERADE</code> | Rewrites the source of outgoing lab-LAN traffic to the current wan0 address so replies can return through the router. MASQUERADE is useful when the external address changes; NAT itself is not a firewall. |
+| 4 | <code>sudo iptables -P FORWARD DROP</code> | Sets the fallback policy to drop unmatched forwarded packets, after installing the allow rules. This is still disruptive: use only a fresh disposable router with console access and no other firewall manager. Earlier existing rules may change the outcome. |
 
 Port forwarding:
 
@@ -119,17 +119,17 @@ sudo iptables -A FORWARD -p tcp -d 10.20.0.20 --dport 443 \
 | Line | Command or configuration | What it does |
 |---:|---|---|
 | 1 | <code>sudo iptables -t nat -A PREROUTING -i wan0 -p tcp --dport 443 \</code> | sudo requests administrator privileges for this operation. Inspects or changes the legacy IPv4 netfilter rules. The final backslash continues this logical command on the next physical line. |
-| 2 | <code>-j DNAT --to-destination 10.20.0.20:443</code> | This physical line adds the shown option or argument to the command started on the previous line. |
+| 2 | <code>-j DNAT --to-destination 10.20.0.20:443</code> | Continues the incoming NAT rule: changes matching packets' destination to the internal web server's TCP443. This does not itself authorize forwarding or create the return route. |
 | 3 | <code>sudo iptables -A FORWARD -p tcp -d 10.20.0.20 --dport 443 \</code> | sudo requests administrator privileges for this operation. Inspects or changes the legacy IPv4 netfilter rules. The final backslash continues this logical command on the next physical line. |
-| 4 | <code>-m conntrack --ctstate NEW,ESTABLISHED,RELATED -j ACCEPT</code> | This physical line adds the shown option or argument to the command started on the previous line. |
+| 4 | <code>-m conntrack --ctstate NEW,ESTABLISHED,RELATED -j ACCEPT</code> | Continues the forwarding rule: permits new HTTPS flows to the selected internal destination and their matching tracked traffic. Inspect the earlier return-traffic rule and direction/interface restrictions. |
 
 Know ip6tables for IPv6 filtering. Modern systems may use nftables behind or instead of iptables.
 
 Save and restore with distribution tools or:
 
 ~~~bash
-sudo iptables-save > /root/iptables.rules
-sudo iptables-restore < /root/iptables.rules
+sudo sh -c 'umask 077; iptables-save > /root/iptables.rules'
+sudo sh -c 'iptables-restore < /root/iptables.rules'
 ~~~
 
 <!-- LINE-BY-LINE 5 -->
@@ -137,8 +137,8 @@ sudo iptables-restore < /root/iptables.rules
 
 | Line | Command or configuration | What it does |
 |---:|---|---|
-| 1 | <code>sudo iptables-save > /root/iptables.rules</code> | sudo requests administrator privileges for this operation. Serializes the current iptables rules to standard output. Shell redirection writes standard output to the named file instead of the terminal. |
-| 2 | <code>sudo iptables-restore < /root/iptables.rules</code> | sudo requests administrator privileges for this operation. Loads an iptables ruleset from standard input. |
+| 1 | <code>sudo sh -c 'umask 077; iptables-save &gt; /root/iptables.rules'</code> | Runs both the command and output redirection in a privileged shell. umask 077 gives a newly created file owner-only permissions. Saves the live IPv4 rules; choose a new backup filename so an earlier recovery copy is not overwritten. A bare sudo before iptables-save would not elevate the caller's redirection. |
+| 2 | <code>sudo sh -c 'iptables-restore &lt; /root/iptables.rules'</code> | Runs input redirection as root, reads the saved file, and replaces the affected live rule tables. Review and syntax-test the saved file first; restoration can disconnect users and must be done with console access. |
 
 Never change default policy or flush rules over SSH without console access, a second session, and timed rollback.
 
@@ -163,6 +163,10 @@ chroot_local_user=YES
 pasv_min_port=30000
 pasv_max_port=30100
 ssl_enable=YES
+force_local_logins_ssl=YES
+force_local_data_ssl=YES
+rsa_cert_file=/etc/ssl/realsam/ftp-fullchain.pem
+rsa_private_key_file=/etc/ssl/realsam/ftp.key
 ~~~
 
 <!-- LINE-BY-LINE 6 -->
@@ -177,6 +181,10 @@ ssl_enable=YES
 | 5 | <code>pasv_min_port=30000</code> | Sets the first TCP port in the passive FTP data-connection range. |
 | 6 | <code>pasv_max_port=30100</code> | Sets the last TCP port in the passive FTP data-connection range. |
 | 7 | <code>ssl_enable=YES</code> | Enables TLS support for FTP sessions; certificate directives are also required. |
+| 8 | <code>force_local_logins_ssl=YES</code> | Requires TLS for local-account login, preventing a reusable password from being sent over an unencrypted FTP control connection. |
+| 9 | <code>force_local_data_ssl=YES</code> | Requires TLS on local-account data connections too; encrypting only the login would leave file contents exposed. |
+| 10 | <code>rsa_cert_file=/etc/ssl/realsam/ftp-fullchain.pem</code> | Points vsftpd to the provisioned service certificate and chain. Clients must trust its issuer and verify the service name. |
+| 11 | <code>rsa_private_key_file=/etc/ssl/realsam/ftp.key</code> | Points to the matching root-protected private key; never store this file in the course repository. |
 
 Validate package documentation, certificate paths, filesystem permissions, firewall ports, and chroot behavior.
 
@@ -223,7 +231,7 @@ ssh -vv alice@server.realsam.ir
 | Line | Command or configuration | What it does |
 |---:|---|---|
 | 1 | <code>sudo sshd -t</code> | sudo requests administrator privileges for this operation. Runs or validates the OpenSSH server configuration; -t performs a syntax check. |
-| 2 | <code>sudo systemctl reload sshd</code> | sudo requests administrator privileges for this operation. Inspects or changes systemd units, targets, enablement, or system state. |
+| 2 | <code>sudo systemctl reload sshd</code> | Asks sshd to reread its application configuration using its supported reload operation. Run its native validator first; reload is not daemon-reload and is unsupported by some units. Check the actual client response afterward. |
 | 3 | <code>ssh -vv alice@server.realsam.ir</code> | Opens an encrypted remote session or tunnel using the selected identity and options. |
 
 Key management:
@@ -338,6 +346,7 @@ dev tun
 server 10.30.0.0 255.255.255.0
 topology subnet
 ca ca.crt
+dh none
 cert vpn.realsam.ir.crt
 key vpn.realsam.ir.key
 crl-verify crl.pem
@@ -361,16 +370,17 @@ verb 3
 | 4 | <code>server 10.30.0.0 255.255.255.0</code> | Allocates client tunnel addresses from the 10.30.0.0/24 VPN network. |
 | 5 | <code>topology subnet</code> | Uses subnet-style tunnel addressing so clients receive addresses from one virtual subnet. |
 | 6 | <code>ca ca.crt</code> | Loads the certificate authority used to verify peer certificates. |
-| 7 | <code>cert vpn.realsam.ir.crt</code> | Loads this peer's public certificate. |
-| 8 | <code>key vpn.realsam.ir.key</code> | Loads the VPN server's private key; protect this file. |
-| 9 | <code>crl-verify crl.pem</code> | Rejects certificates listed in the supplied certificate revocation list. |
-| 10 | <code>tls-crypt ta.key</code> | Protects and authenticates the TLS control channel with the shared tls-crypt key. |
-| 11 | <code>keepalive 10 120</code> | Keeps the shown number of idle upstream connections available per worker. |
-| 12 | <code>persist-key</code> | Keeps key material available across privilege or restart-related transitions. |
-| 13 | <code>persist-tun</code> | Keeps the tunnel device open across selected restarts. |
-| 14 | <code>user nobody</code> | Drops the OpenVPN process to an unprivileged user after initialization. |
-| 15 | <code>group nogroup</code> | Drops the OpenVPN process to an unprivileged group after initialization. |
-| 16 | <code>verb 3</code> | Sets normal operational logging verbosity. |
+| 7 | <code>dh none</code> | Disables finite-field DH parameters and uses supported ECDH key exchange; provision an explicit DH file instead if your installed-version design needs finite-field DH. |
+| 8 | <code>cert vpn.realsam.ir.crt</code> | Loads this peer's public certificate. |
+| 9 | <code>key vpn.realsam.ir.key</code> | Loads the VPN server's private key; protect this file. |
+| 10 | <code>crl-verify crl.pem</code> | Rejects certificates listed in the supplied certificate revocation list. |
+| 11 | <code>tls-crypt ta.key</code> | Protects and authenticates the TLS control channel with the shared tls-crypt key. |
+| 12 | <code>keepalive 10 120</code> | Sends tunnel keepalive pings every ten seconds and pushes a 120-second inactivity restart timeout to clients. Server mode uses twice that restart timeout (240 seconds). This is OpenVPN peer detection, not an Nginx connection pool. |
+| 13 | <code>persist-key</code> | Keeps key material available across privilege or restart-related transitions. |
+| 14 | <code>persist-tun</code> | Keeps the tunnel device open across selected restarts. |
+| 15 | <code>user nobody</code> | Drops the OpenVPN process to an unprivileged user after initialization. |
+| 16 | <code>group nogroup</code> | Drops the OpenVPN process to an unprivileged group after initialization. |
+| 17 | <code>verb 3</code> | Sets normal operational logging verbosity. |
 
 Account names differ by distribution. Protect every private key. Use supported ciphers and settings from the installed OpenVPN documentation.
 
@@ -383,6 +393,11 @@ proto udp
 remote vpn.realsam.ir 1194
 nobind
 remote-cert-tls server
+verify-x509-name vpn.realsam.ir name
+ca ca.crt
+cert client1.crt
+key client1.key
+tls-crypt ta.key
 persist-key
 persist-tun
 verb 3
@@ -399,9 +414,14 @@ verb 3
 | 4 | <code>remote vpn.realsam.ir 1194</code> | Connects to vpn.realsam.ir on port 1194. |
 | 5 | <code>nobind</code> | Lets the client use an automatically selected local source port. |
 | 6 | <code>remote-cert-tls server</code> | Requires the remote certificate to be valid for a TLS server role. |
-| 7 | <code>persist-key</code> | Keeps key material available across privilege or restart-related transitions. |
-| 8 | <code>persist-tun</code> | Keeps the tunnel device open across selected restarts. |
-| 9 | <code>verb 3</code> | Sets normal operational logging verbosity. |
+| 7 | <code>verify-x509-name vpn.realsam.ir name</code> | Requires the expected certificate common name as well as the server-role check above; provision the server certificate with this exact name. |
+| 8 | <code>ca ca.crt</code> | Loads the trusted lab CA certificate, obtained through an authenticated channel. |
+| 9 | <code>cert client1.crt</code> | Loads this client's unique signed certificate; clients should not share identities. |
+| 10 | <code>key client1.key</code> | Loads the matching private client key from protected local storage. |
+| 11 | <code>tls-crypt ta.key</code> | Loads the same control-channel protection key as the server; distribute and protect it as a secret. |
+| 12 | <code>persist-key</code> | Keeps key material available across privilege or restart-related transitions. |
+| 13 | <code>persist-tun</code> | Keeps the tunnel device open across selected restarts. |
+| 14 | <code>verb 3</code> | Sets normal operational logging verbosity. |
 
 Test routes, DNS, firewall, certificate identity, revocation, and traffic flow. Do not route all client traffic unless that is the intended policy.
 
@@ -418,8 +438,8 @@ journalctl -u openvpn-server@server
 | Line | Command or configuration | What it does |
 |---:|---|---|
 | 1 | <code>sudo openvpn --config client.conf</code> | sudo requests administrator privileges for this operation. Runs OpenVPN or parses the selected tunnel configuration. |
-| 2 | <code>ip address show dev tun0</code> | Inspects or changes interfaces, addresses, neighbors, routes, and virtual links in the running kernel. |
-| 3 | <code>ip route</code> | Inspects or changes interfaces, addresses, neighbors, routes, and virtual links in the running kernel. |
+| 2 | <code>ip address show dev tun0</code> | Inspects addresses/flags on the VPN tunnel interface; a configured address alone does not prove handshake, LAN routes, or firewall permissions. |
+| 3 | <code>ip route</code> | Prints the main IPv4 route table by default. It does not display IPv6 routes; use ip -6 route separately. |
 | 4 | <code>journalctl -u openvpn-server@server</code> | Reads structured systemd journal records with the shown unit or time filter. |
 
 ## Exam checklist

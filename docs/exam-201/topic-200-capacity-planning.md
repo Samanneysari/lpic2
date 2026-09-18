@@ -65,13 +65,13 @@ ps aux --sort=-%mem | head
 
 | Line | Command or configuration | What it does |
 |---:|---|---|
-| 1 | <code>uptime</code> | Shows uptime, logged-in user count, and 1, 5, and 15 minute load averages. |
+| 1 | <code>uptime</code> | Prints time up, logged-in users, and one/five/fifteen-minute load averages. Load includes runnable and uninterruptible work, not just CPU utilization. |
 | 2 | <code>w</code> | Shows logged-in users and the processes they are running. |
 | 3 | <code>free -h</code> | Reports RAM and swap use; human-readable output is requested where shown. |
 | 4 | <code>df -h</code> | Reports filesystem space or inode use for the selected filesystems. |
 | 5 | <code>df -i</code> | Reports filesystem space or inode use for the selected filesystems. |
-| 6 | <code>ps aux --sort=-%cpu \| head</code> | Prints a process snapshot with the requested columns and sorting. The pipe sends standard output from the command on the left to standard input of the command on the right. |
-| 7 | <code>ps aux --sort=-%mem \| head</code> | Prints a process snapshot with the requested columns and sorting. The pipe sends standard output from the command on the left to standard input of the command on the right. |
+| 6 | <code>ps aux --sort=-%cpu &#124; head</code> | Prints a process snapshot with the requested columns and sorting. The pipe sends standard output from the command on the left to standard input of the command on the right. |
+| 7 | <code>ps aux --sort=-%mem &#124; head</code> | Prints a process snapshot with the requested columns and sorting. The pipe sends standard output from the command on the left to standard input of the command on the right. |
 
 Load average is not CPU percentage. It counts runnable tasks and tasks blocked in uninterruptible sleep, commonly disk I/O.
 
@@ -99,7 +99,7 @@ lsof -p PID
 
 | Line | Command or configuration | What it does |
 |---:|---|---|
-| 1 | <code>vmstat 1 10</code> | Samples runnable tasks, memory, paging, block I/O, and CPU states. |
+| 1 | <code>vmstat 1 10</code> | Samples process/memory/swap/I/O/CPU counters at one-second intervals for ten reports. The first normally summarizes since boot; use later rows to interpret the current interval. |
 | 2 | <code>sar -u 1 10</code> | Reads or samples system-activity history collected by sysstat. |
 | 3 | <code>sar -r 1 10</code> | Reads or samples system-activity history collected by sysstat. |
 | 4 | <code>pidstat 1</code> | Reports CPU, memory, or I/O use for individual processes. |
@@ -128,7 +128,7 @@ lsblk -o NAME,SIZE,TYPE,FSTYPE,MOUNTPOINTS
 
 | Line | Command or configuration | What it does |
 |---:|---|---|
-| 1 | <code>iostat -xz 1 10</code> | Reports CPU and block-device throughput, utilization, queue, and latency statistics. |
+| 1 | <code>iostat -xz 1 10</code> | Samples extended block-device statistics (-x), omitting inactive devices (-z), once per second for ten reports. Its first report normally covers since boot; compare later latency/queue/rate values. |
 | 2 | <code>iotop -oPa</code> | Shows which processes are generating storage I/O. |
 | 3 | <code>lsblk -o NAME,SIZE,TYPE,FSTYPE,MOUNTPOINTS</code> | Displays block devices and their parent-child relationships. |
 
@@ -150,7 +150,7 @@ tcpdump -ni any host 10.20.0.25
 
 | Line | Command or configuration | What it does |
 |---:|---|---|
-| 1 | <code>ip -s link</code> | Inspects or changes interfaces, addresses, neighbors, routes, and virtual links in the running kernel. |
+| 1 | <code>ip -s link</code> | Displays interface details plus cumulative packet/byte/error/drop statistics; calculate deltas over time to identify active issues. |
 | 2 | <code>ss -s</code> | Displays listening or connected sockets and summary counters. |
 | 3 | <code>ss -lntup</code> | Displays listening or connected sockets and summary counters. |
 | 4 | <code>sar -n DEV 1 10</code> | Reads or samples system-activity history collected by sysstat. |

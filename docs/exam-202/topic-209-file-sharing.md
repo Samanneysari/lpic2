@@ -101,13 +101,13 @@ Important paths and daemons:
 | 5 | <code>map to guest = Never</code> | Prevents failed or unknown logins from being silently mapped to the guest account. |
 | 6 | <code>logging = file</code> | Selects file-based Samba logging. |
 | 7 | <code>log file = /var/log/samba/%m.log</code> | Writes a separate Samba log whose %m placeholder is replaced by the client machine name. |
-| 9 | <code>[team]</code> | Opens the named INI-style configuration section. |
-| 10 | <code>path = /srv/samba/team</code> | Sets the local directory exported by this Samba share. |
-| 11 | <code>browseable = yes</code> | Makes the share visible in normal SMB browse listings. |
-| 12 | <code>read only = no</code> | Allows writes at the share layer; filesystem permissions must also allow them. |
-| 13 | <code>valid users = @realsam-team</code> | Limits the share to members of the named Unix group; @ means a group. |
-| 14 | <code>create mask = 0660</code> | Limits permission bits Samba may apply to newly created files. |
-| 15 | <code>directory mask = 0770</code> | Limits permission bits Samba may apply to newly created directories. |
+| 8 | <code>[team]</code> | Opens the named INI-style configuration section. |
+| 9 | <code>path = /srv/samba/team</code> | Sets the local directory exported by this Samba share. |
+| 10 | <code>browseable = yes</code> | Makes the share visible in normal SMB browse listings. |
+| 11 | <code>read only = no</code> | Allows writes at the share layer; filesystem permissions must also allow them. |
+| 12 | <code>valid users = @realsam-team</code> | Limits the share to members of the named Unix group; @ means a group. |
+| 13 | <code>create mask = 0660</code> | Limits permission bits Samba may apply to newly created files. |
+| 14 | <code>directory mask = 0770</code> | Limits permission bits Samba may apply to newly created directories. |
 
 Prepare users and filesystem permissions:
 
@@ -130,7 +130,7 @@ sudo systemctl reload smb
 | 3 | <code>sudo install -d -o root -g realsam-team -m 2770 /srv/samba/team</code> | sudo requests administrator privileges for this operation. Creates a file or directory with explicit owner, group, and permission mode. |
 | 4 | <code>sudo smbpasswd -a alice</code> | sudo requests administrator privileges for this operation. Adds or changes a Samba password for an existing mapped user. |
 | 5 | <code>sudo testparm -s</code> | sudo requests administrator privileges for this operation. Parses Samba configuration and prints the effective settings. |
-| 6 | <code>sudo systemctl reload smb</code> | sudo requests administrator privileges for this operation. Inspects or changes systemd units, targets, enablement, or system state. |
+| 6 | <code>sudo systemctl reload smb</code> | Asks smb to reread its application configuration using its supported reload operation. Run its native validator first; reload is not daemon-reload and is unsupported by some units. Check the actual client response afterward. |
 
 The setgid directory bit keeps the group on new files. Samba permissions do not override restrictive Unix permissions.
 
@@ -151,7 +151,7 @@ mount -t cifs //files.realsam.ir/team /mnt/team \
 | 1 | <code>smbclient -L //files.realsam.ir -U alice</code> | Lists or accesses SMB shares from the command line. |
 | 2 | <code>smbclient //files.realsam.ir/team -U alice</code> | Lists or accesses SMB shares from the command line. |
 | 3 | <code>mount -t cifs //files.realsam.ir/team /mnt/team \</code> | Attaches a filesystem to the directory tree, remounts it, or displays mount data. The final backslash continues this logical command on the next physical line. |
-| 4 | <code>-o credentials=/root/.smb-credentials,vers=3.1.1</code> | This physical line adds the shown option or argument to the command started on the previous line. |
+| 4 | <code>-o credentials=/root/.smb-credentials,vers=3.1.1</code> | Continues the CIFS mount: reads credentials from a root-protected file rather than history/fstab, and requests SMB3.1.1. Ensure the server supports it and create the local mount point first. |
 
 Protect the credentials file with mode 0600. An fstab CIFS entry can use credentials=, uid, gid, file_mode, directory_mode, and _netdev.
 
@@ -197,7 +197,9 @@ Server /etc/exports:
 
 | Line | Command or configuration | What it does |
 |---:|---|---|
-| 1 | <code>/srv/nfs/team 10.20.0.0/24(rw,sync,root_squash,no_subtree_check)</code> | Exports the leading directory to the listed client network with the options in parentheses. |
+| 1 | <code>/srv/nfs/team 10.20.0.0/24(rw,sync,root_squash,no_subtree_check)</code> | Exports only /srv/nfs/team to 10.20.0.0/24. rw permits writes if Unix permissions allow them; sync replies to writes after stable-storage handling; root_squash maps client root to the anonymous identity; no_subtree_check disables subtree path checking. No space may separate the client network and its parentheses. |
+
+Create this directory on the server and align client/server numeric user and group IDs before testing writes. The following examples use the full export path and assume no separately configured NFSv4 pseudo-root. If you explicitly export /srv/nfs with fsid=0, the client-visible path becomes /team instead. Do not mix the two layouts.
 
 Apply and inspect:
 
@@ -225,7 +227,7 @@ root_squash maps client root to an unprivileged identity. no_root_squash is dang
 Client:
 
 ~~~bash
-sudo mount -t nfs4 files.realsam.ir:/team /mnt/team
+sudo mount -t nfs4 files.realsam.ir:/srv/nfs/team /mnt/team
 findmnt /mnt/team
 nfsstat -c
 ~~~
@@ -235,14 +237,14 @@ nfsstat -c
 
 | Line | Command or configuration | What it does |
 |---:|---|---|
-| 1 | <code>sudo mount -t nfs4 files.realsam.ir:/team /mnt/team</code> | sudo requests administrator privileges for this operation. Attaches a filesystem to the directory tree, remounts it, or displays mount data. |
+| 1 | <code>sudo mount -t nfs4 files.realsam.ir:/srv/nfs/team /mnt/team</code> | Mounts the server export /srv/nfs/team on an existing local /mnt/team directory using NFSv4. This full path matches the export above when no custom fsid=0 pseudo-root is configured. |
 | 2 | <code>findmnt /mnt/team</code> | Displays mounts or validates fstab and mount relationships. |
 | 3 | <code>nfsstat -c</code> | Displays NFS client or server RPC and operation counters. |
 
 fstab:
 
 ~~~fstab
-files.realsam.ir:/team /mnt/team nfs4 rw,_netdev,x-systemd.automount 0 0
+files.realsam.ir:/srv/nfs/team /mnt/team nfs4 rw,_netdev,x-systemd.automount 0 0
 ~~~
 
 <!-- LINE-BY-LINE 8 -->
@@ -250,7 +252,7 @@ files.realsam.ir:/team /mnt/team nfs4 rw,_netdev,x-systemd.automount 0 0
 
 | Line | Command or configuration | What it does |
 |---:|---|---|
-| 1 | <code>files.realsam.ir:/team /mnt/team nfs4 rw,_netdev,x-systemd.automount 0 0</code> | Defines one fstab entry: source, mount point, filesystem type, options, dump flag, and filesystem-check order. |
+| 1 | <code>files.realsam.ir:/srv/nfs/team /mnt/team nfs4 rw,_netdev,x-systemd.automount 0 0</code> | Records the same NFSv4 export and local mount point in fstab. rw requests write access, _netdev marks network dependency, x-systemd.automount mounts on access, and both zeros disable dump scheduling and local filesystem checks for this remote filesystem. |
 
 Important terms include /proc/mounts, /etc/fstab, exportfs, showmount, nfsstat, rpcinfo, mountd, and portmapper. TCP Wrappers are an older objective term and are not supported by every current service.
 

@@ -64,7 +64,7 @@ curl --resolve app.realsam.ir:443:192.0.2.10 \
 | Line | Command or configuration | What it does |
 |---:|---|---|
 | 1 | <code>curl --resolve app.realsam.ir:443:192.0.2.10 \</code> | Makes a bounded HTTP request with the shown name-resolution, header, output, or failure options. |
-| 2 | <code>https://app.realsam.ir/health</code> | Executes or defines this step as part of the surrounding example; its effect is bounded by the current context. |
+| 2 | <code>https://app.realsam.ir/health</code> | Supplies the health-check HTTPS URL to the command continued from preceding lines; it is not a standalone shell command. |
 
 ## Client address chain
 
